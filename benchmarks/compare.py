@@ -123,17 +123,25 @@ def _step4(inp: str, b: Row, a: Row) -> bool:
     )
 
 
+_S5_PLAIN_BY_RE = re.compile(r"creative\s+commons\s+attribution\s+(\d\.\d)\b", re.I)
+
+
 def _step5(inp: str, b: Row, a: Row) -> bool:
-    if not (b[0].startswith("cc-") and a[0].startswith(b[0] + "-")):
+    if len(inp) < 20 or a[2] != "cc" or a[3:5] != [None, None]:
         return False
-    version = a[0][len(b[0]) + 1 :]
-    return (
-        re.fullmatch(r"\d\.\d", version) is not None
-        and version in inp
-        and len(inp) >= 20
-        and a[2] == b[2]
-        and a[3:5] == b[3:5]
-    )
+    # Versionless CC prose key -> the same key with the input's version.
+    if b[0].startswith("cc-") and a[0].startswith(b[0] + "-"):
+        version = a[0][len(b[0]) + 1 :]
+        return (
+            re.fullmatch(r"\d\.\d", version) is not None
+            and version in inp
+            and a[2] == b[2]
+            and a[3:5] == b[3:5]
+        )
+    # Plain "Creative Commons Attribution N.N" had no long-form pattern at
+    # all, so it moves from the unknown fallback to cc-by-N.N.
+    m = _S5_PLAIN_BY_RE.search(inp)
+    return b[2] == "unknown" and m is not None and a[0] == f"cc-by-{m.group(1)}"
 
 
 EXPLAINERS: dict[int, Explainer] = {1: _step1, 2: _step2, 4: _step4, 5: _step5}
@@ -186,9 +194,16 @@ def classify_row(inp: str, b: Row, a: Row, steps: list[int]) -> tuple[bool, list
             return False, []
         used.append(hit[0])
     if b[5] != a[5]:
-        if STRICT_STEP not in steps or not (b[5] is False and a[5] is True):
+        if not (b[5] is False and a[5] is True):
             return False, used
-        used.append(STRICT_STEP)
+        # A step that moves the row out of the "unknown" fallback makes it
+        # pass strict mode as a direct consequence; otherwise only Step 3
+        # may flip strict_ok.
+        left_fallback = used and b[2] == "unknown" and a[2] != "unknown"
+        if not left_fallback:
+            if STRICT_STEP not in steps:
+                return False, used
+            used.append(STRICT_STEP)
     return True, sorted(used)
 
 
@@ -197,6 +212,10 @@ def _expected_test(nodeid: str, steps: list[int]) -> Optional[int]:
         if step in steps and frag in nodeid:
             return step
     return None
+
+
+def _by_step(counts: dict[str, int]) -> str:
+    return ", ".join(f"{k}:{v}" for k, v in sorted(counts.items())) or "none"
 
 
 def _esc(text: str) -> str:
@@ -288,7 +307,7 @@ def compare(
         flags.append({"kind": "accuracy", "unexpected": len(unexpected)})
     out.append(
         f"**Accuracy changes** ({len(expected)} expected or new, "
-        f"{len(unexpected)} unexpected; expected by step: {by_step or '{}'})\n"
+        f"{len(unexpected)} unexpected; by step: {_by_step(by_step)})\n"
     )
     shown = unexpected + (expected if full else expected[:60])
     if shown:

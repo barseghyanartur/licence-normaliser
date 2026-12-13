@@ -1,0 +1,386 @@
+SSED
+src/licence_normaliser/tests/test_review_strict.py::test_strict_still_rejects_unresolved[] PASSED
+src/licence_normaliser/tests/test_review_strict.py::test_strict_still_rejects_unresolved[   ] PASSED
+src/licence_normaliser/tests/test_review_strict.py::test_strict_still_rejects_unresolved[totally-unknown-xyz-9999] PASSED
+src/licence_normaliser/tests/test_review_strict.py::test_strict_still_rejects_unresolved_with_trace[false] PASSED
+src/licence_normaliser/tests/test_review_strict.py::test_strict_still_rejects_unresolved_with_trace[] PASSED
+src/licence_normaliser/tests/test_review_strict.py::test_strict_still_rejects_unresolved_with_trace[   ] PASSED
+src/licence_normaliser/tests/test_review_strict.py::test_strict_still_rejects_unresolved_with_trace[totally-unknown-xyz-9999] PASSED
+src/licence_normaliser/tests/test_review_strict.py::test_batch_strict_accepts_registry_licences PASSED
+src/licence_normaliser/tests/test_review_strict.py::test_batch_strict_still_rejects_unresolved[false] PASSED
+src/licence_normaliser/tests/test_review_strict.py::test_batch_strict_still_rejects_unresolved[] PASSED
+src/licence_normaliser/tests/test_review_strict.py::test_batch_strict_still_rejects_unresolved[   ] PASSED
+src/licence_normaliser/tests/test_review_strict.py::test_batch_strict_still_rejects_unresolved[totally-unknown-xyz-9999] PASSED
+src/licence_normaliser/tests/test_review_strict.py::test_non_strict_output_unchanged_for_unknown_family PASSED
+src/licence_normaliser/tests/test_trace.py::TestTraceAPI::test_trace_true_returns_result_with_trace PASSED
+src/licence_normaliser/tests/test_trace.py::TestTraceAPI::test_explain_returns_string_with_stages PASSED
+src/licence_normaliser/tests/test_trace.py::TestTraceAPI::test_explain_contains_result_keys PASSED
+src/licence_normaliser/tests/test_trace.py::TestTraceAPI::test_trace_disabled_returns_message_when_no_trace PASSED
+src/licence_normaliser/tests/test_trace.py::TestTraceAPI::test_trace_false_no_trace_in_result PASSED
+src/licence_normaliser/tests/test_trace.py::TestTraceResolutionStages::test_trace_alias_stage_matched PASSED
+src/licence_normaliser/tests/test_trace.py::TestTraceResolutionStages::test_trace_registry_stage_matched PASSED
+src/licence_normaliser/tests/test_trace.py::TestTraceResolutionStages::test_trace_fallback_for_unknown PASSED
+src/licence_normaliser/tests/test_trace.py::TestTraceSourceInfo::test_trace_shows_alias_source_line PASSED
+src/licence_normaliser/tests/test_trace.py::TestTraceSourceInfo::test_trace_shows_registry_source_line PASSED
+src/licence_normaliser/tests/test_trace.py::TestTraceSourceInfo::test_trace_shows_registry_source_for_gpl PASSED
+src/licence_normaliser/tests/test_trace.py::TestTraceSourceInfo::test_trace_shows_registry_source_for_apache PASSED
+src/licence_normaliser/tests/test_trace.py::TestTraceSourceInfo::test_trace_shows_prose_source_line PASSED
+src/licence_normaliser/tests/test_trace.py::TestTraceEnvVariable::test_env_variable_enables_trace PASSED
+src/licence_normaliser/tests/test_trace.py::TestTraceEnvVariable::test_env_variable_true_enables_trace PASSED
+src/licence_normaliser/tests/test_trace.py::TestTraceEnvVariable::test_env_variable_yes_enables_trace PASSED
+src/licence_normaliser/tests/test_trace.py::TestTraceEnvVariable::test_env_variable_disabled_no_trace PASSED
+src/licence_normaliser/tests/test_trace.py::TestTraceContent::test_trace_includes_raw_and_cleaned_input PASSED
+src/licence_normaliser/tests/test_trace.py::TestTraceContent::test_trace_version_key_matches_result PASSED
+src/licence_normaliser/tests/test_trace.py::TestTraceContent::test_trace_family_in_output PASSED
+src/licence_normaliser/tests/test_trace.py::TestTraceContent::test_trace_name_in_output PASSED
+src/licence_normaliser/tests/test_trace.py::TestTraceURLResolution::test_trace_url_lookup PASSED
+src/licence_normaliser/tests/test_trace.py::TestTraceProseResolution::test_trace_prose_pattern PASSED
+src/licence_normaliser/tests/test_trace.py::TestTraceProseResolution::test_trace_prose_pattern_output PASSED
+src/licence_normaliser/tests/test_trace.py::TestBatchTrace::test_batch_with_trace PASSED
+src/licence_normaliser/tests/test_trace.py::TestBatchTrace::test_batch_strict_with_trace PASSED
+src/licence_normaliser/tests/test_trace.py::TestBatchTrace::test_batch_mixed_known_unknown_with_trace PASSED
+src/licence_normaliser/tests/test_trace.py::TestTraceEmptyInput::test_trace_empty_input PASSED
+src/licence_normaliser/tests/test_trace.py::TestTraceEmptyInput::test_trace_whitespace_only_input PASSED
+src/licence_normaliser/tests/test_trace.py::TestTracePublisherURL::test_trace_publisher_url_source PASSED
+src/licence_normaliser/tests/test_trace.py::TestTracePublisherURL::test_trace_publisher_alias_with_line PASSED
+src/licence_normaliser/tests/test_trace.py::TestTraceFamilyInference::test_infer_family_cc_pdm PASSED
+src/licence_normaliser/tests/test_trace.py::TestTraceFamilyInference::test_infer_family_odbl PASSED
+src/licence_normaliser/tests/test_trace.py::TestTraceFamilyInference::test_infer_family_pddl PASSED
+src/licence_normaliser/tests/test_trace.py::TestTraceFamilyInference::test_infer_family_implied_oa PASSED
+src/licence_normaliser/tests/test_trace.py::TestTraceFamilyInference::test_infer_family_elsevier_tdm PASSED
+src/licence_normaliser/tests/test_trace.py::TestTraceFamilyInference::test_infer_family_wiley PASSED
+src/licence_normaliser/tests/test_trace.py::TestTraceFamilyInference::test_infer_family_public_domain PASSED
+src/licence_normaliser/tests/test_trace.py::TestTraceFamilyInference::test_infer_family_other_oa PASSED
+
+=================================== FAILURES ===================================
+_______ TestNonCCAliases.test_non_cc_aliases[gpl-3.0+-gpl-3.0-copyleft] ________
+
+self = <licence_normaliser.tests.test_aliases.TestNonCCAliases object at 0x10bc20830>
+input_str = 'gpl-3.0+', expected_key = 'gpl-3.0', expected_family = 'copyleft'
+
+    @pytest.mark.parametrize(
+        "input_str,expected_key,expected_family",
+        [
+            ("apache", "apache-2.0", "osi"),
+            ("apache license", "apache-2.0", "osi"),
+            ("apache 2", "apache-2.0", "osi"),
+            ("apache 2.0", "apache-2.0", "osi"),
+            ("mit license", "mit", "osi"),
+            ("the mit license", "mit", "osi"),
+            ("bsd", "bsd-3-clause", "osi"),
+            ("bsd license", "bsd-3-clause", "osi"),
+            ("mozilla", "mpl-2.0", "osi"),
+            ("isc license", "isc", "osi"),
+            ("gpl", "gpl-3.0", "copyleft"),
+            ("gnu gpl", "gpl-3.0", "copyleft"),
+            ("gnu gpl v2", "gpl-2.0", "copyleft"),
+            ("gpl-3.0+", "gpl-3.0", "copyleft"),
+            ("gpl-2.0+", "gpl-2.0", "copyleft"),
+            ("agpl", "agpl-3.0", "copyleft"),
+            ("agpl-3.0+", "agpl-3.0", "copyleft"),
+            ("lgpl", "lgpl-3.0", "copyleft"),
+            ("lgpl-2.1+", "lgpl-2.1", "copyleft"),
+            ("lgpl-3.0+", "lgpl-3.0", "copyleft"),
+            ("unlicense", "unlicense", "public-domain"),
+            ("wtfpl", "wtfpl", "public-domain"),
+            ("zlib", "zlib", "osi"),
+            ("open database license", "odbl", "open-data"),
+            ("public domain", "public-domain", "public-domain"),
+            ("pd", "public-domain", "public-domain"),
+        ],
+    )
+    def test_non_cc_aliases(
+        self, input_str: str, expected_key: str, expected_family: str
+    ) -> None:
+        v = normalise_licence(input_str)
+>       assert v.key == expected_key
+E       AssertionError: assert 'gpl-3.0-or-later' == 'gpl-3.0'
+E
+E         - gpl-3.0
+E         + gpl-3.0-or-later
+
+src/licence_normaliser/tests/test_aliases.py:48: AssertionError
+_______ TestNonCCAliases.test_non_cc_aliases[gpl-2.0+-gpl-2.0-copyleft] ________
+
+self = <licence_normaliser.tests.test_aliases.TestNonCCAliases object at 0x10bc208f0>
+input_str = 'gpl-2.0+', expected_key = 'gpl-2.0', expected_family = 'copyleft'
+
+    @pytest.mark.parametrize(
+        "input_str,expected_key,expected_family",
+        [
+            ("apache", "apache-2.0", "osi"),
+            ("apache license", "apache-2.0", "osi"),
+            ("apache 2", "apache-2.0", "osi"),
+            ("apache 2.0", "apache-2.0", "osi"),
+            ("mit license", "mit", "osi"),
+            ("the mit license", "mit", "osi"),
+            ("bsd", "bsd-3-clause", "osi"),
+            ("bsd license", "bsd-3-clause", "osi"),
+            ("mozilla", "mpl-2.0", "osi"),
+            ("isc license", "isc", "osi"),
+            ("gpl", "gpl-3.0", "copyleft"),
+            ("gnu gpl", "gpl-3.0", "copyleft"),
+            ("gnu gpl v2", "gpl-2.0", "copyleft"),
+            ("gpl-3.0+", "gpl-3.0", "copyleft"),
+            ("gpl-2.0+", "gpl-2.0", "copyleft"),
+            ("agpl", "agpl-3.0", "copyleft"),
+            ("agpl-3.0+", "agpl-3.0", "copyleft"),
+            ("lgpl", "lgpl-3.0", "copyleft"),
+            ("lgpl-2.1+", "lgpl-2.1", "copyleft"),
+            ("lgpl-3.0+", "lgpl-3.0", "copyleft"),
+            ("unlicense", "unlicense", "public-domain"),
+            ("wtfpl", "wtfpl", "public-domain"),
+            ("zlib", "zlib", "osi"),
+            ("open database license", "odbl", "open-data"),
+            ("public domain", "public-domain", "public-domain"),
+            ("pd", "public-domain", "public-domain"),
+        ],
+    )
+    def test_non_cc_aliases(
+        self, input_str: str, expected_key: str, expected_family: str
+    ) -> None:
+        v = normalise_licence(input_str)
+>       assert v.key == expected_key
+E       AssertionError: assert 'gpl-2.0-or-later' == 'gpl-2.0'
+E
+E         - gpl-2.0
+E         + gpl-2.0-or-later
+
+src/licence_normaliser/tests/test_aliases.py:48: AssertionError
+______ TestNonCCAliases.test_non_cc_aliases[agpl-3.0+-agpl-3.0-copyleft] _______
+
+self = <licence_normaliser.tests.test_aliases.TestNonCCAliases object at 0x10bc20a70>
+input_str = 'agpl-3.0+', expected_key = 'agpl-3.0', expected_family = 'copyleft'
+
+    @pytest.mark.parametrize(
+        "input_str,expected_key,expected_family",
+        [
+            ("apache", "apache-2.0", "osi"),
+            ("apache license", "apache-2.0", "osi"),
+            ("apache 2", "apache-2.0", "osi"),
+            ("apache 2.0", "apache-2.0", "osi"),
+            ("mit license", "mit", "osi"),
+            ("the mit license", "mit", "osi"),
+            ("bsd", "bsd-3-clause", "osi"),
+            ("bsd license", "bsd-3-clause", "osi"),
+            ("mozilla", "mpl-2.0", "osi"),
+            ("isc license", "isc", "osi"),
+            ("gpl", "gpl-3.0", "copyleft"),
+            ("gnu gpl", "gpl-3.0", "copyleft"),
+            ("gnu gpl v2", "gpl-2.0", "copyleft"),
+            ("gpl-3.0+", "gpl-3.0", "copyleft"),
+            ("gpl-2.0+", "gpl-2.0", "copyleft"),
+            ("agpl", "agpl-3.0", "copyleft"),
+            ("agpl-3.0+", "agpl-3.0", "copyleft"),
+            ("lgpl", "lgpl-3.0", "copyleft"),
+            ("lgpl-2.1+", "lgpl-2.1", "copyleft"),
+            ("lgpl-3.0+", "lgpl-3.0", "copyleft"),
+            ("unlicense", "unlicense", "public-domain"),
+            ("wtfpl", "wtfpl", "public-domain"),
+            ("zlib", "zlib", "osi"),
+            ("open database license", "odbl", "open-data"),
+            ("public domain", "public-domain", "public-domain"),
+            ("pd", "public-domain", "public-domain"),
+        ],
+    )
+    def test_non_cc_aliases(
+        self, input_str: str, expected_key: str, expected_family: str
+    ) -> None:
+        v = normalise_licence(input_str)
+>       assert v.key == expected_key
+E       AssertionError: assert 'agpl-3.0-or-later' == 'agpl-3.0'
+E
+E         - agpl-3.0
+E         + agpl-3.0-or-later
+
+src/licence_normaliser/tests/test_aliases.py:48: AssertionError
+______ TestNonCCAliases.test_non_cc_aliases[lgpl-2.1+-lgpl-2.1-copyleft] _______
+
+self = <licence_normaliser.tests.test_aliases.TestNonCCAliases object at 0x10bc20bf0>
+input_str = 'lgpl-2.1+', expected_key = 'lgpl-2.1', expected_family = 'copyleft'
+
+    @pytest.mark.parametrize(
+        "input_str,expected_key,expected_family",
+        [
+            ("apache", "apache-2.0", "osi"),
+            ("apache license", "apache-2.0", "osi"),
+            ("apache 2", "apache-2.0", "osi"),
+            ("apache 2.0", "apache-2.0", "osi"),
+            ("mit license", "mit", "osi"),
+            ("the mit license", "mit", "osi"),
+            ("bsd", "bsd-3-clause", "osi"),
+            ("bsd license", "bsd-3-clause", "osi"),
+            ("mozilla", "mpl-2.0", "osi"),
+            ("isc license", "isc", "osi"),
+            ("gpl", "gpl-3.0", "copyleft"),
+            ("gnu gpl", "gpl-3.0", "copyleft"),
+            ("gnu gpl v2", "gpl-2.0", "copyleft"),
+            ("gpl-3.0+", "gpl-3.0", "copyleft"),
+            ("gpl-2.0+", "gpl-2.0", "copyleft"),
+            ("agpl", "agpl-3.0", "copyleft"),
+            ("agpl-3.0+", "agpl-3.0", "copyleft"),
+            ("lgpl", "lgpl-3.0", "copyleft"),
+            ("lgpl-2.1+", "lgpl-2.1", "copyleft"),
+            ("lgpl-3.0+", "lgpl-3.0", "copyleft"),
+            ("unlicense", "unlicense", "public-domain"),
+            ("wtfpl", "wtfpl", "public-domain"),
+            ("zlib", "zlib", "osi"),
+            ("open database license", "odbl", "open-data"),
+            ("public domain", "public-domain", "public-domain"),
+            ("pd", "public-domain", "public-domain"),
+        ],
+    )
+    def test_non_cc_aliases(
+        self, input_str: str, expected_key: str, expected_family: str
+    ) -> None:
+        v = normalise_licence(input_str)
+>       assert v.key == expected_key
+E       AssertionError: assert 'lgpl-2.1-or-later' == 'lgpl-2.1'
+E
+E         - lgpl-2.1
+E         + lgpl-2.1-or-later
+
+src/licence_normaliser/tests/test_aliases.py:48: AssertionError
+______ TestNonCCAliases.test_non_cc_aliases[lgpl-3.0+-lgpl-3.0-copyleft] _______
+
+self = <licence_normaliser.tests.test_aliases.TestNonCCAliases object at 0x10bc20cb0>
+input_str = 'lgpl-3.0+', expected_key = 'lgpl-3.0', expected_family = 'copyleft'
+
+    @pytest.mark.parametrize(
+        "input_str,expected_key,expected_family",
+        [
+            ("apache", "apache-2.0", "osi"),
+            ("apache license", "apache-2.0", "osi"),
+            ("apache 2", "apache-2.0", "osi"),
+            ("apache 2.0", "apache-2.0", "osi"),
+            ("mit license", "mit", "osi"),
+            ("the mit license", "mit", "osi"),
+            ("bsd", "bsd-3-clause", "osi"),
+            ("bsd license", "bsd-3-clause", "osi"),
+            ("mozilla", "mpl-2.0", "osi"),
+            ("isc license", "isc", "osi"),
+            ("gpl", "gpl-3.0", "copyleft"),
+            ("gnu gpl", "gpl-3.0", "copyleft"),
+            ("gnu gpl v2", "gpl-2.0", "copyleft"),
+            ("gpl-3.0+", "gpl-3.0", "copyleft"),
+            ("gpl-2.0+", "gpl-2.0", "copyleft"),
+            ("agpl", "agpl-3.0", "copyleft"),
+            ("agpl-3.0+", "agpl-3.0", "copyleft"),
+            ("lgpl", "lgpl-3.0", "copyleft"),
+            ("lgpl-2.1+", "lgpl-2.1", "copyleft"),
+            ("lgpl-3.0+", "lgpl-3.0", "copyleft"),
+            ("unlicense", "unlicense", "public-domain"),
+            ("wtfpl", "wtfpl", "public-domain"),
+            ("zlib", "zlib", "osi"),
+            ("open database license", "odbl", "open-data"),
+            ("public domain", "public-domain", "public-domain"),
+            ("pd", "public-domain", "public-domain"),
+        ],
+    )
+    def test_non_cc_aliases(
+        self, input_str: str, expected_key: str, expected_family: str
+    ) -> None:
+        v = normalise_licence(input_str)
+>       assert v.key == expected_key
+E       AssertionError: assert 'lgpl-3.0-or-later' == 'lgpl-3.0'
+E
+E         - lgpl-3.0
+E         + lgpl-3.0-or-later
+
+src/licence_normaliser/tests/test_aliases.py:48: AssertionError
+_____ test_licence_matrix[gpl-3.0+-gpl-3.0-gpl-3-copyleft-None-None-False] _____
+
+raw = 'gpl-3.0+', expected_key = 'gpl-3.0', expected_licence = 'gpl-3'
+expected_family = 'copyleft', expected_jurisdiction = None
+expected_scope = None, trace = False
+
+    @pytest.mark.parametrize("trace", [False, True])
+    @pytest.mark.parametrize(
+        "raw,expected_key,expected_licence,expected_family,expected_jurisdiction,expected_scope",
+        [(*row, *([None] * (6 - len(row)))) for row in LICENCE_MATRIX],
+    )
+    def test_licence_matrix(
+        raw: str,
+        expected_key: str,
+        expected_licence: str,
+        expected_family: str,
+        expected_jurisdiction: str,
+        expected_scope: str,
+        trace: bool,
+    ) -> None:
+        v = normalise_licence(raw, trace=trace)
+>       assert v.key == expected_key, (
+            f"input: {raw!r}  trace: {trace}  key: {v.key!r} != {expected_key!r}"
+        )
+E       AssertionError: input: 'gpl-3.0+'  trace: False  key: 'gpl-3.0-or-later' != 'gpl-3.0'
+E       assert 'gpl-3.0-or-later' == 'gpl-3.0'
+E
+E         - gpl-3.0
+E         + gpl-3.0-or-later
+
+src/licence_normaliser/tests/test_integration.py:765: AssertionError
+_____ test_licence_matrix[gpl-3.0+-gpl-3.0-gpl-3-copyleft-None-None-True] ______
+
+raw = 'gpl-3.0+', expected_key = 'gpl-3.0', expected_licence = 'gpl-3'
+expected_family = 'copyleft', expected_jurisdiction = None
+expected_scope = None, trace = True
+
+    @pytest.mark.parametrize("trace", [False, True])
+    @pytest.mark.parametrize(
+        "raw,expected_key,expected_licence,expected_family,expected_jurisdiction,expected_scope",
+        [(*row, *([None] * (6 - len(row)))) for row in LICENCE_MATRIX],
+    )
+    def test_licence_matrix(
+        raw: str,
+        expected_key: str,
+        expected_licence: str,
+        expected_family: str,
+        expected_jurisdiction: str,
+        expected_scope: str,
+        trace: bool,
+    ) -> None:
+        v = normalise_licence(raw, trace=trace)
+>       assert v.key == expected_key, (
+            f"input: {raw!r}  trace: {trace}  key: {v.key!r} != {expected_key!r}"
+        )
+E       AssertionError: input: 'gpl-3.0+'  trace: True  key: 'gpl-3.0-or-later' != 'gpl-3.0'
+E       assert 'gpl-3.0-or-later' == 'gpl-3.0'
+E
+E         - gpl-3.0
+E         + gpl-3.0-or-later
+
+src/licence_normaliser/tests/test_integration.py:765: AssertionError
+- generated xml file: /var/folders/fm/t12mhqrd6t9cphrjy4bxtnw80000gn/T/tmpm2wn_9zx/junit.xml -
+=========================== short test summary info ============================
+FAILED src/licence_normaliser/tests/test_aliases.py::TestNonCCAliases::test_non_cc_aliases[gpl-3.0+-gpl-3.0-copyleft] - AssertionError: assert 'gpl-3.0-or-later' == 'gpl-3.0'
+
+  - gpl-3.0
+  + gpl-3.0-or-later
+FAILED src/licence_normaliser/tests/test_aliases.py::TestNonCCAliases::test_non_cc_aliases[gpl-2.0+-gpl-2.0-copyleft] - AssertionError: assert 'gpl-2.0-or-later' == 'gpl-2.0'
+
+  - gpl-2.0
+  + gpl-2.0-or-later
+FAILED src/licence_normaliser/tests/test_aliases.py::TestNonCCAliases::test_non_cc_aliases[agpl-3.0+-agpl-3.0-copyleft] - AssertionError: assert 'agpl-3.0-or-later' == 'agpl-3.0'
+
+  - agpl-3.0
+  + agpl-3.0-or-later
+FAILED src/licence_normaliser/tests/test_aliases.py::TestNonCCAliases::test_non_cc_aliases[lgpl-2.1+-lgpl-2.1-copyleft] - AssertionError: assert 'lgpl-2.1-or-later' == 'lgpl-2.1'
+
+  - lgpl-2.1
+  + lgpl-2.1-or-later
+FAILED src/licence_normaliser/tests/test_aliases.py::TestNonCCAliases::test_non_cc_aliases[lgpl-3.0+-lgpl-3.0-copyleft] - AssertionError: assert 'lgpl-3.0-or-later' == 'lgpl-3.0'
+
+  - lgpl-3.0
+  + lgpl-3.0-or-later
+FAILED src/licence_normaliser/tests/test_integration.py::test_licence_matrix[gpl-3.0+-gpl-3.0-gpl-3-copyleft-None-None-False] - AssertionError: input: 'gpl-3.0+'  trace: False  key: 'gpl-3.0-or-later' != 'gpl-3.0'
+assert 'gpl-3.0-or-later' == 'gpl-3.0'
+
+  - gpl-3.0
+  + gpl-3.0-or-later
+FAILED src/licence_normaliser/tests/test_integration.py::test_licence_matrix[gpl-3.0+-gpl-3.0-gpl-3-copyleft-None-None-True] - AssertionError: input: 'gpl-3.0+'  trace: True  key: 'gpl-3.0-or-later' != 'gpl-3.0'
+assert 'gpl-3.0-or-later' == 'gpl-3.0'
+
+  - gpl-3.0
+  + gpl-3.0-or-later
+======================== 7 failed, 862 passed in 0.45s =========================
+error: Licence not found: 'no-such-license-xyz' (cleaned: 'no-such-license-xyz'). Pass strict=False to return an 'unknown' result instead.

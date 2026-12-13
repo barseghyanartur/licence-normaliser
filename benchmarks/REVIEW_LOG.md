@@ -745,7 +745,7 @@ No old test changed outcome.
 
 STATUS: FLAGGED
 
-## Step 04 — Jurisdiction and scope only for Creative Commons   (commit pending)   STATUS: OK
+## Step 04 — Jurisdiction and scope only for Creative Commons   (commit 36e8807)   STATUS: OK
 
 Change (`_normaliser.py`): one guard at the top of
 `_make_with_jurisdiction_scope()`: `if not v.key.startswith("cc-"):
@@ -977,6 +977,330 @@ STATUS: FLAGGED
 **Tests** base {'passed': 835, 'failed': 7, 'total': 842} → current {'passed': 847, 'failed': 7, 'total': 854}
 
 Old tests: 835 passed, 7 not passing; new tests: 12/12 passed
+
+No old test changed outcome.
+
+STATUS: OK
+
+## Step 05 — Keep the version in long-form prose   (commit pending)   STATUS: OK
+
+Change (Option A, data ordering only): 30 versioned long-form patterns in
+`data/prose/prose_patterns.json`, inserted directly before the versionless
+attribution block (old index 130; now 130–159, versionless at 160–164).
+Pattern count 148 → 178. No code change.
+
+- Generated, not guessed: all 30 CC type × version combinations
+  (`by-nc-nd`, `by-nc-sa`, `by-nc`, `by-nd`, `by-sa`, `by` ×
+  1.0/2.0/2.5/3.0/4.0) exist as keys in the registry or aliases.
+- Order: by type, most specific first (`by-nc-nd`, `by-nc-sa`, `by-nc`,
+  `by-nd`, `by-sa`, then plain `by`); within a type by version, descending
+  (4.0 first, matching the rest of the file).
+- Shape: `<versionless pattern>.{0,20}\bN\.N\b` (bounded gaps, no nested
+  quantifiers, no anchors); plain `by` uses adjacency:
+  `creative\s+commons\s+attribution\s+N\.N\b`.
+- `AGENTS.md`: new prose-only subsection "Prose pattern ordering" under
+  section 2 (no code blocks; collected test count unchanged at 869).
+- Guard tests: (1) a general rule over the whole file: if one pattern
+  (without a trailing `\b`) is a prefix of another, the longer pattern
+  comes first. This already held for all 148 old patterns (0 violations),
+  so it encodes the existing design. (2) For each of the five long-form
+  types, versioned patterns for all five versions exist and come before
+  the versionless pattern.
+
+New tests (`test_review_prose.py`), run before the fix: 11 FAILED (6
+versioned sentences, 5 coverage/ordering), 4 passed (2 versionless
+sentences, plain-without-version, prefix rule). After: 15/15 pass.
+
+### Performance (vs baseline / vs previous)
+
+No flags. `prose_miss_long_us` +12.0% vs baseline (2,443 → 2,737 µs; two
+runs: 2,735 and 2,739), `prose_hit_us` +8.5%, `trace_call_us` +9%. Every
+other metric within noise.
+
+Scope decision: a prototype that also added versioned
+`creative\s+commons\s+by-xx\s*N\.N` forms (before old index 92) measured
++47% on `prose_miss_long_us` (the benchmark input is "creative commons "
+repeated, which those patterns scan at every repetition). That would trip
+the 30% rule, so it was **not** done; see decisions.
+
+### Accuracy changes  (102 expected, 0 unexpected vs Step 04)
+
+- 81 inputs move from a versionless CC prose key to the versioned key
+  (mostly SPDX full names such as
+  `Creative Commons Attribution Share Alike 4.0 International`, plus the
+  curated sentences).
+- 21 inputs move from the unknown fallback to `cc-by-N.N`: SPDX names such
+  as `Creative Commons Attribution 3.0 Unported` and the curated sentence
+  `…Attribution 4.0 International`. There was no plain long-form
+  "attribution" pattern before; the task's own test list predicts this
+  (`…Attribution 4.0 International` → `cc-by-4.0`). Leaving the fallback
+  also flips `strict_ok` to True.
+
+### Old tests changed  (expected 0 / unexpected 0)
+
+No old prose test asserted a versionless key for an input containing a
+version, so nothing is recorded as `EXPECTED (step 5)`.
+
+### Notes / decisions needing the maintainer
+
+- **Gap left open:** `…Creative Commons BY-SA 4.0 licence…` inside a
+  sentence still gives `cc-by-sa` (the `creative\s+commons\s+by…` forms,
+  old indices 92–97). Covering them with Option A costs about +47% on the
+  long-miss path. **Option B** would cover both kinds at no miss-path cost:
+  after a versionless CC prose hit, look for one `\b[1-4]\.[05]\b` in the
+  input and use `f"{vkey}-{ver}"` if that key exists. Not implemented
+  (only to be done if the maintainer chooses it).
+- SPDX full names of **ported** CC licences (e.g.
+  `Creative Commons Attribution 3.0 Australia`,
+  `… Share Alike 3.0 Austria`) now resolve to the unported versioned key
+  (`cc-by-3.0`, `cc-by-sa-3.0`); before, they were unknown or versionless.
+  Curated aliases could map them to the exact ported keys.
+- Harness: (1) Step 5's rule in `compare.py` also accepts the fallback →
+  `cc-by-N.N` move. (2) A `strict_ok` flip is now treated as part of the
+  step that moved the row out of the `unknown` fallback; before, only
+  Step 3 could explain a flip, which wrongly marked these 21 rows
+  UNEXPECTED in the incremental report. Re-checked: classifications of
+  Steps 1–4 are unchanged.
+
+### compare.py output: cumulative (vs baseline, first 60 expected rows)
+
+**`baseline` → `05-versioned-prose`** (cumulative, rules of steps [1, 2, 3, 4, 5])
+
+**Performance** (median; ±30% flags)
+
+| metric | base | current | Δ% | status |
+| --- | ---: | ---: | ---: | --- |
+| import_ms | 23.377 | 23.540 | +0.7 | ok |
+| construct_ms | 12.478 | 12.103 | -3.0 | ok |
+| memory_construct_kib | 3583.898 | 3585.910 | +0.1 | ok |
+| cached_hit_us | 0.791 | 0.749 | -5.4 | ok |
+| alias_hit_us | 3.237 | 3.144 | -2.9 | ok |
+| registry_hit_us | 3.068 | 2.511 | -18.2 | ok |
+| url_hit_us | 4.487 | 4.338 | -3.3 | ok |
+| cc_jurisdiction_url_us | 4.938 | 4.892 | -0.9 | ok |
+| prose_hit_us | 46.933 | 51.094 | +8.9 | ok |
+| prose_miss_long_us | 2443.407 | 2737.007 | +12.0 | ok |
+| unknown_short_us | 16.332 | 17.281 | +5.8 | ok |
+| trace_call_us | 48.629 | 53.210 | +9.4 | ok |
+| batch_corpus_ms | 0.300 | 0.298 | -0.7 | ok |
+
+**Accuracy aggregates** (±30% flags)
+
+| aggregate | base | current | Δ% | status |
+| --- | ---: | ---: | ---: | --- |
+| inputs | 16299 | 16299 | +0.0 | ok |
+| family_unknown | 12129 | 12108 | -0.2 | ok |
+| strict_fail | 12129 | 1772 | -85.4 | FLAGGED |
+| distinct_keys | 3665 | 3653 | -0.3 | ok |
+
+**Accuracy changes** (10482 expected or new, 24 unexpected; by step: 1:13, 2:31, 3:10325, 3+4:11, 5:102)
+
+| status | input | before | after |
+| --- | --- | --- | --- |
+| UNEXPECTED | `HTTPS://GITHUB.COM/OPENJDK/JDK/BLOB/6162E2C5213C5DD7C1127FD9616B543EFA898962/LICENSE` | ["gpl-2.0-or-later", "gpl-2.0-or-later", "copyleft", null, null, true] | ["gpl-2.0-or-later", "gpl-2", "copyleft", null, null, true] |
+| UNEXPECTED | `HTTPS://WWW.GNU.ORG/LICENSES/AGPL.TXT` | ["agpl-3.0-or-later", "agpl-3.0-or-later", "copyleft", null, null, true] | ["agpl-3.0-or-later", "agpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `HTTPS://WWW.GNU.ORG/LICENSES/GPL-3.0-STANDALONE.HTML` | ["gpl-3.0-or-later", "gpl-3.0-or-later", "copyleft", null, null, true] | ["gpl-3.0-or-later", "gpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `HTTPS://WWW.GNU.ORG/LICENSES/LGPL+GPL-3.0.TXT` | ["lgpl-3.0-or-later", "lgpl-3.0-or-later", "copyleft", null, null, true] | ["lgpl-3.0-or-later", "lgpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `HTTPS://WWW.GNU.ORG/LICENSES/LGPL-3.0-STANDALONE.HTML` | ["lgpl-3.0-or-later", "lgpl-3.0-or-later", "copyleft", null, null, true] | ["lgpl-3.0-or-later", "lgpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `HTTPS://WWW.GNU.ORG/LICENSES/OLD-LICENSES/GPL-2.0-STANDALONE.HTML` | ["gpl-2.0-or-later", "gpl-2.0-or-later", "copyleft", null, null, true] | ["gpl-2.0-or-later", "gpl-2", "copyleft", null, null, true] |
+| UNEXPECTED | `HTTPS://WWW.GNU.ORG/LICENSES/OLD-LICENSES/LGPL-2.1-STANDALONE.HTML` | ["lgpl-2.1-or-later", "lgpl-2.1-or-later", "copyleft", null, null, true] | ["lgpl-2.1-or-later", "lgpl-2.1", "copyleft", null, null, true] |
+| UNEXPECTED | `HTTPS://WWW.GNU.ORG/LICENSES/OLD-LICENSES/LGPL-2.1.HTML` | ["lgpl-2.1-or-later", "lgpl-2.1-or-later", "copyleft", null, null, true] | ["lgpl-2.1-or-later", "lgpl-2.1", "copyleft", null, null, true] |
+| UNEXPECTED | `Https://Github.Com/Openjdk/Jdk/Blob/6162E2C5213C5Dd7C1127Fd9616B543Efa898962/License` | ["gpl-2.0-or-later", "gpl-2.0-or-later", "copyleft", null, null, true] | ["gpl-2.0-or-later", "gpl-2", "copyleft", null, null, true] |
+| UNEXPECTED | `Https://Www.Gnu.Org/Licenses/Agpl.Txt` | ["agpl-3.0-or-later", "agpl-3.0-or-later", "copyleft", null, null, true] | ["agpl-3.0-or-later", "agpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `Https://Www.Gnu.Org/Licenses/Gpl-3.0-Standalone.Html` | ["gpl-3.0-or-later", "gpl-3.0-or-later", "copyleft", null, null, true] | ["gpl-3.0-or-later", "gpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `Https://Www.Gnu.Org/Licenses/Lgpl+Gpl-3.0.Txt` | ["lgpl-3.0-or-later", "lgpl-3.0-or-later", "copyleft", null, null, true] | ["lgpl-3.0-or-later", "lgpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `Https://Www.Gnu.Org/Licenses/Lgpl-3.0-Standalone.Html` | ["lgpl-3.0-or-later", "lgpl-3.0-or-later", "copyleft", null, null, true] | ["lgpl-3.0-or-later", "lgpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `Https://Www.Gnu.Org/Licenses/Old-Licenses/Gpl-2.0-Standalone.Html` | ["gpl-2.0-or-later", "gpl-2.0-or-later", "copyleft", null, null, true] | ["gpl-2.0-or-later", "gpl-2", "copyleft", null, null, true] |
+| UNEXPECTED | `Https://Www.Gnu.Org/Licenses/Old-Licenses/Lgpl-2.1-Standalone.Html` | ["lgpl-2.1-or-later", "lgpl-2.1-or-later", "copyleft", null, null, true] | ["lgpl-2.1-or-later", "lgpl-2.1", "copyleft", null, null, true] |
+| UNEXPECTED | `Https://Www.Gnu.Org/Licenses/Old-Licenses/Lgpl-2.1.Html` | ["lgpl-2.1-or-later", "lgpl-2.1-or-later", "copyleft", null, null, true] | ["lgpl-2.1-or-later", "lgpl-2.1", "copyleft", null, null, true] |
+| UNEXPECTED | `https://github.com/openjdk/jdk/blob/6162e2c5213c5dd7c1127fd9616b543efa898962/LICENSE` | ["gpl-2.0-or-later", "gpl-2.0-or-later", "copyleft", null, null, true] | ["gpl-2.0-or-later", "gpl-2", "copyleft", null, null, true] |
+| UNEXPECTED | `https://www.gnu.org/licenses/agpl.txt` | ["agpl-3.0-or-later", "agpl-3.0-or-later", "copyleft", null, null, true] | ["agpl-3.0-or-later", "agpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `https://www.gnu.org/licenses/gpl-3.0-standalone.html` | ["gpl-3.0-or-later", "gpl-3.0-or-later", "copyleft", null, null, true] | ["gpl-3.0-or-later", "gpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `https://www.gnu.org/licenses/lgpl+gpl-3.0.txt` | ["lgpl-3.0-or-later", "lgpl-3.0-or-later", "copyleft", null, null, true] | ["lgpl-3.0-or-later", "lgpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `https://www.gnu.org/licenses/lgpl-3.0-standalone.html` | ["lgpl-3.0-or-later", "lgpl-3.0-or-later", "copyleft", null, null, true] | ["lgpl-3.0-or-later", "lgpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `https://www.gnu.org/licenses/old-licenses/gpl-2.0-standalone.html` | ["gpl-2.0-or-later", "gpl-2.0-or-later", "copyleft", null, null, true] | ["gpl-2.0-or-later", "gpl-2", "copyleft", null, null, true] |
+| UNEXPECTED | `https://www.gnu.org/licenses/old-licenses/lgpl-2.1-standalone.html` | ["lgpl-2.1-or-later", "lgpl-2.1-or-later", "copyleft", null, null, true] | ["lgpl-2.1-or-later", "lgpl-2.1", "copyleft", null, null, true] |
+| UNEXPECTED | `https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html` | ["lgpl-2.1-or-later", "lgpl-2.1-or-later", "copyleft", null, null, true] | ["lgpl-2.1-or-later", "lgpl-2.1", "copyleft", null, null, true] |
+| EXPECTED (step 3) | `0BSD` | ["0bsd", "0bsd", "unknown", null, null, false] | ["0bsd", "0bsd", "unknown", null, null, true] |
+| EXPECTED (step 3) | `0Bsd` | ["0bsd", "0bsd", "unknown", null, null, false] | ["0bsd", "0bsd", "unknown", null, null, true] |
+| EXPECTED (step 3) | `389-EXCEPTION` | ["389-exception", "389-exception", "unknown", null, null, false] | ["389-exception", "389-exception", "unknown", null, null, true] |
+| EXPECTED (step 3) | `389-Exception` | ["389-exception", "389-exception", "unknown", null, null, false] | ["389-exception", "389-exception", "unknown", null, null, true] |
+| EXPECTED (step 3) | `389-exception` | ["389-exception", "389-exception", "unknown", null, null, false] | ["389-exception", "389-exception", "unknown", null, null, true] |
+| EXPECTED (step 3) | `3COM-MICROCODE` | ["3com-microcode", "3com-microcode", "unknown", null, null, false] | ["3com-microcode", "3com-microcode", "unknown", null, null, true] |
+| EXPECTED (step 3) | `3Com-Microcode` | ["3com-microcode", "3com-microcode", "unknown", null, null, false] | ["3com-microcode", "3com-microcode", "unknown", null, null, true] |
+| EXPECTED (step 3) | `3D-SLICER-1.0` | ["3d-slicer-1.0", "3d-slicer-1.0", "unknown", null, null, false] | ["3d-slicer-1.0", "3d-slicer-1.0", "unknown", null, null, true] |
+| EXPECTED (step 3) | `3D-Slicer-1.0` | ["3d-slicer-1.0", "3d-slicer-1.0", "unknown", null, null, false] | ["3d-slicer-1.0", "3d-slicer-1.0", "unknown", null, null, true] |
+| EXPECTED (step 3) | `3DSLICER-1.0` | ["3dslicer-1.0", "3dslicer-1.0", "unknown", null, null, false] | ["3dslicer-1.0", "3dslicer-1.0", "unknown", null, null, true] |
+| EXPECTED (step 3) | `3Dslicer-1.0` | ["3dslicer-1.0", "3dslicer-1.0", "unknown", null, null, false] | ["3dslicer-1.0", "3dslicer-1.0", "unknown", null, null, true] |
+| EXPECTED (step 3) | `3com-microcode` | ["3com-microcode", "3com-microcode", "unknown", null, null, false] | ["3com-microcode", "3com-microcode", "unknown", null, null, true] |
+| EXPECTED (step 3) | `3dslicer-1.0` | ["3dslicer-1.0", "3dslicer-1.0", "unknown", null, null, false] | ["3dslicer-1.0", "3dslicer-1.0", "unknown", null, null, true] |
+| EXPECTED (step 3) | `4SUITE-1.1` | ["4suite-1.1", "4suite-1.1", "unknown", null, null, false] | ["4suite-1.1", "4suite-1.1", "unknown", null, null, true] |
+| EXPECTED (step 3) | `4Suite-1.1` | ["4suite-1.1", "4suite-1.1", "unknown", null, null, false] | ["4suite-1.1", "4suite-1.1", "unknown", null, null, true] |
+| EXPECTED (step 3) | `4suite-1.1` | ["4suite-1.1", "4suite-1.1", "unknown", null, null, false] | ["4suite-1.1", "4suite-1.1", "unknown", null, null, true] |
+| EXPECTED (step 3) | `996-ICU-1.0` | ["996-icu-1.0", "996-icu-1.0", "unknown", null, null, false] | ["996-icu-1.0", "996-icu-1.0", "unknown", null, null, true] |
+| EXPECTED (step 3) | `996-Icu-1.0` | ["996-icu-1.0", "996-icu-1.0", "unknown", null, null, false] | ["996-icu-1.0", "996-icu-1.0", "unknown", null, null, true] |
+| EXPECTED (step 3) | `996-icu-1.0` | ["996-icu-1.0", "996-icu-1.0", "unknown", null, null, false] | ["996-icu-1.0", "996-icu-1.0", "unknown", null, null, true] |
+| EXPECTED (step 3) | `A-STAR-LOGIC-MEMOIRE-TEMP` | ["a-star-logic-memoire-temp", "a-star-logic-memoire-temp", "unknown", null, null, false] | ["a-star-logic-memoire-temp", "a-star-logic-memoire-temp", "unknown", null, null, true] |
+| EXPECTED (step 3) | `A-Star-Logic-Memoire-Temp` | ["a-star-logic-memoire-temp", "a-star-logic-memoire-temp", "unknown", null, null, false] | ["a-star-logic-memoire-temp", "a-star-logic-memoire-temp", "unknown", null, null, true] |
+| EXPECTED (step 3) | `AAL` | ["aal", "aal", "unknown", null, null, false] | ["aal", "aal", "unknown", null, null, true] |
+| EXPECTED (step 3) | `AARDVARK-PY-2014` | ["aardvark-py-2014", "aardvark-py-2014", "unknown", null, null, false] | ["aardvark-py-2014", "aardvark-py-2014", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ABRMS` | ["abrms", "abrms", "unknown", null, null, false] | ["abrms", "abrms", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ABSTYLES` | ["abstyles", "abstyles", "unknown", null, null, false] | ["abstyles", "abstyles", "unknown", null, null, true] |
+| EXPECTED (step 3) | `AC3FILTER` | ["ac3filter", "ac3filter", "unknown", null, null, false] | ["ac3filter", "ac3filter", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ACCELLERA-SYSTEMC` | ["accellera-systemc", "accellera-systemc", "unknown", null, null, false] | ["accellera-systemc", "accellera-systemc", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ACDL-1.0` | ["acdl-1.0", "acdl-1.0", "unknown", null, null, false] | ["acdl-1.0", "acdl-1.0", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ACE-TAO` | ["ace-tao", "ace-tao", "unknown", null, null, false] | ["ace-tao", "ace-tao", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ACKI-NACKI-NODE-2024-10-04` | ["acki-nacki-node-2024-10-04", "acki-nacki-node-2024-10-04", "unknown", null, null, false] | ["acki-nacki-node-2024-10-04", "acki-nacki-node-2024-10-04", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ACM-SLA` | ["acm-sla", "acm-sla", "unknown", null, null, false] | ["acm-sla", "acm-sla", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ACRONAME-BDK` | ["acroname-bdk", "acroname-bdk", "unknown", null, null, false] | ["acroname-bdk", "acroname-bdk", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ACTER-PSL-1.0` | ["acter-psl-1.0", "acter-psl-1.0", "unknown", null, null, false] | ["acter-psl-1.0", "acter-psl-1.0", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ACTIVEPIECES-ENTERPRISE-2023` | ["activepieces-enterprise-2023", "activepieces-enterprise-2023", "unknown", null, null, false] | ["activepieces-enterprise-2023", "activepieces-enterprise-2023", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ACTIVESTATE-COMMUNITY` | ["activestate-community", "activestate-community", "unknown", null, null, false] | ["activestate-community", "activestate-community", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ACTIVESTATE-COMMUNITY-2012` | ["activestate-community-2012", "activestate-community-2012", "unknown", null, null, false] | ["activestate-community-2012", "activestate-community-2012", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ACTIVESTATE-KOMODO-EDIT` | ["activestate-komodo-edit", "activestate-komodo-edit", "unknown", null, null, false] | ["activestate-komodo-edit", "activestate-komodo-edit", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ACTIVISION-EULA` | ["activision-eula", "activision-eula", "unknown", null, null, false] | ["activision-eula", "activision-eula", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ACTUATE-BIRT-IHUB-FTYPE-SLA` | ["actuate-birt-ihub-ftype-sla", "actuate-birt-ihub-ftype-sla", "unknown", null, null, false] | ["actuate-birt-ihub-ftype-sla", "actuate-birt-ihub-ftype-sla", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ADA-LINKING-EXCEPTION` | ["ada-linking-exception", "ada-linking-exception", "unknown", null, null, false] | ["ada-linking-exception", "ada-linking-exception", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ADACORE-DOC` | ["adacore-doc", "adacore-doc", "unknown", null, null, false] | ["adacore-doc", "adacore-doc", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ADAPT-1.0` | ["adapt-1.0", "adapt-1.0", "unknown", null, null, false] | ["adapt-1.0", "adapt-1.0", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ADAPTEC-DOWNLOADABLE` | ["adaptec-downloadable", "adaptec-downloadable", "unknown", null, null, false] | ["adaptec-downloadable", "adaptec-downloadable", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ADAPTEC-EULA` | ["adaptec-eula", "adaptec-eula", "unknown", null, null, false] | ["adaptec-eula", "adaptec-eula", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ADCOLONY-TOS-2022` | ["adcolony-tos-2022", "adcolony-tos-2022", "unknown", null, null, false] | ["adcolony-tos-2022", "adcolony-tos-2022", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ADDTHIS-MOBILE-SDK-1.0` | ["addthis-mobile-sdk-1.0", "addthis-mobile-sdk-1.0", "unknown", null, null, false] | ["addthis-mobile-sdk-1.0", "addthis-mobile-sdk-1.0", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ADI-BSD` | ["adi-bsd", "adi-bsd", "unknown", null, null, false] | ["adi-bsd", "adi-bsd", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ADI-BSD-2011` | ["adi-bsd-2011", "adi-bsd-2011", "unknown", null, null, false] | ["adi-bsd-2011", "adi-bsd-2011", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ADI-BSD-2017` | ["adi-bsd-2017", "adi-bsd-2017", "unknown", null, null, false] | ["adi-bsd-2017", "adi-bsd-2017", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ADOBE-2006` | ["adobe-2006", "adobe-2006", "unknown", null, null, false] | ["adobe-2006", "adobe-2006", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ADOBE-ACROBAT-READER-EULA` | ["adobe-acrobat-reader-eula", "adobe-acrobat-reader-eula", "unknown", null, null, false] | ["adobe-acrobat-reader-eula", "adobe-acrobat-reader-eula", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ADOBE-AIR-SDK` | ["adobe-air-sdk", "adobe-air-sdk", "unknown", null, null, false] | ["adobe-air-sdk", "adobe-air-sdk", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ADOBE-AIR-SDK-2014` | ["adobe-air-sdk-2014", "adobe-air-sdk-2014", "unknown", null, null, false] | ["adobe-air-sdk-2014", "adobe-air-sdk-2014", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ADOBE-COLOR-PROFILE-BUNDLING` | ["adobe-color-profile-bundling", "adobe-color-profile-bundling", "unknown", null, null, false] | ["adobe-color-profile-bundling", "adobe-color-profile-bundling", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ADOBE-COLOR-PROFILE-LICENSE` | ["adobe-color-profile-license", "adobe-color-profile-license", "unknown", null, null, false] | ["adobe-color-profile-license", "adobe-color-profile-license", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ADOBE-DISPLAY-POSTSCRIPT` | ["adobe-display-postscript", "adobe-display-postscript", "unknown", null, null, false] | ["adobe-display-postscript", "adobe-display-postscript", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ADOBE-DNG-SDK` | ["adobe-dng-sdk", "adobe-dng-sdk", "unknown", null, null, false] | ["adobe-dng-sdk", "adobe-dng-sdk", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ADOBE-DNG-SPEC-PATENT` | ["adobe-dng-spec-patent", "adobe-dng-spec-patent", "unknown", null, null, false] | ["adobe-dng-spec-patent", "adobe-dng-spec-patent", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ADOBE-EULA` | ["adobe-eula", "adobe-eula", "unknown", null, null, false] | ["adobe-eula", "adobe-eula", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ADOBE-FLASH-PLAYER-EULA-21.0` | ["adobe-flash-player-eula-21.0", "adobe-flash-player-eula-21.0", "unknown", null, null, false] | ["adobe-flash-player-eula-21.0", "adobe-flash-player-eula-21.0", "unknown", null, null, true] |
+
+… 10422 more expected changes (`--full`)
+
+**Tests** base {'passed': 794, 'total': 794} → current {'passed': 862, 'failed': 7, 'total': 869}
+
+Old tests: 787 passed, 7 not passing; new tests: 75/75 passed
+
+| status | test | before | after |
+| --- | --- | --- | --- |
+| EXPECTED (step 2) | `src.licence_normaliser.tests.test_aliases.TestNonCCAliases::test_non_cc_aliases[agpl-3.0+-agpl-3.0-copyleft]` | passed | failed |
+| EXPECTED (step 2) | `src.licence_normaliser.tests.test_aliases.TestNonCCAliases::test_non_cc_aliases[gpl-2.0+-gpl-2.0-copyleft]` | passed | failed |
+| EXPECTED (step 2) | `src.licence_normaliser.tests.test_aliases.TestNonCCAliases::test_non_cc_aliases[gpl-3.0+-gpl-3.0-copyleft]` | passed | failed |
+| EXPECTED (step 2) | `src.licence_normaliser.tests.test_aliases.TestNonCCAliases::test_non_cc_aliases[lgpl-2.1+-lgpl-2.1-copyleft]` | passed | failed |
+| EXPECTED (step 2) | `src.licence_normaliser.tests.test_aliases.TestNonCCAliases::test_non_cc_aliases[lgpl-3.0+-lgpl-3.0-copyleft]` | passed | failed |
+| EXPECTED (step 2) | `src.licence_normaliser.tests.test_integration::test_licence_matrix[gpl-3.0+-gpl-3.0-gpl-3-copyleft-None-None-False]` | passed | failed |
+| EXPECTED (step 2) | `src.licence_normaliser.tests.test_integration::test_licence_matrix[gpl-3.0+-gpl-3.0-gpl-3-copyleft-None-None-True]` | passed | failed |
+
+STATUS: FLAGGED
+
+### compare.py output: incremental (vs Step 04, first 60 expected rows)
+
+**`04-cc-only-jurisdiction` → `05-versioned-prose`** (incremental, rules of steps [5])
+
+**Performance** (median; ±30% flags)
+
+| metric | base | current | Δ% | status |
+| --- | ---: | ---: | ---: | --- |
+| import_ms | 23.341 | 23.540 | +0.9 | ok |
+| construct_ms | 12.110 | 12.103 | -0.1 | ok |
+| memory_construct_kib | 3584.281 | 3585.910 | +0.0 | ok |
+| cached_hit_us | 0.764 | 0.749 | -2.0 | ok |
+| alias_hit_us | 3.117 | 3.144 | +0.9 | ok |
+| registry_hit_us | 2.454 | 2.511 | +2.3 | ok |
+| url_hit_us | 4.317 | 4.338 | +0.5 | ok |
+| cc_jurisdiction_url_us | 4.737 | 4.892 | +3.3 | ok |
+| prose_hit_us | 45.638 | 51.094 | +12.0 | ok |
+| prose_miss_long_us | 2347.068 | 2737.007 | +16.6 | ok |
+| unknown_short_us | 16.012 | 17.281 | +7.9 | ok |
+| trace_call_us | 47.432 | 53.210 | +12.2 | ok |
+| batch_corpus_ms | 0.281 | 0.298 | +5.9 | ok |
+
+**Accuracy aggregates** (±30% flags)
+
+| aggregate | base | current | Δ% | status |
+| --- | ---: | ---: | ---: | --- |
+| inputs | 16299 | 16299 | +0.0 | ok |
+| family_unknown | 12129 | 12108 | -0.2 | ok |
+| strict_fail | 1793 | 1772 | -1.2 | ok |
+| distinct_keys | 3664 | 3653 | -0.3 | ok |
+
+**Accuracy changes** (102 expected or new, 0 unexpected; by step: 5:102)
+
+| status | input | before | after |
+| --- | --- | --- | --- |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION 1.0 GENERIC` | ["creative commons attribution 1.0 generic", "creative commons attribution 1.0 generic", "unknown", null, null, false] | ["cc-by-1.0", "cc-by", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION 2.0 GENERIC` | ["creative commons attribution 2.0 generic", "creative commons attribution 2.0 generic", "unknown", null, null, false] | ["cc-by-2.0", "cc-by", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION 2.5 AUSTRALIA` | ["creative commons attribution 2.5 australia", "creative commons attribution 2.5 australia", "unknown", null, null, false] | ["cc-by-2.5", "cc-by", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION 2.5 GENERIC` | ["creative commons attribution 2.5 generic", "creative commons attribution 2.5 generic", "unknown", null, null, false] | ["cc-by-2.5", "cc-by", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION 3.0 AUSTRALIA` | ["creative commons attribution 3.0 australia", "creative commons attribution 3.0 australia", "unknown", null, null, false] | ["cc-by-3.0", "cc-by", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION 3.0 AUSTRIA` | ["creative commons attribution 3.0 austria", "creative commons attribution 3.0 austria", "unknown", null, null, false] | ["cc-by-3.0", "cc-by", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION 3.0 GERMANY` | ["creative commons attribution 3.0 germany", "creative commons attribution 3.0 germany", "unknown", null, null, false] | ["cc-by-3.0", "cc-by", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION 3.0 NETHERLANDS` | ["creative commons attribution 3.0 netherlands", "creative commons attribution 3.0 netherlands", "unknown", null, null, false] | ["cc-by-3.0", "cc-by", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION 3.0 UNITED STATES` | ["creative commons attribution 3.0 united states", "creative commons attribution 3.0 united states", "unknown", null, null, false] | ["cc-by-3.0", "cc-by", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION 3.0 UNPORTED` | ["creative commons attribution 3.0 unported", "creative commons attribution 3.0 unported", "unknown", null, null, false] | ["cc-by-3.0", "cc-by", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION NO DERIVATIVES 1.0 GENERIC` | ["cc-by-nd", "cc-by-nd", "cc", null, null, true] | ["cc-by-nd-1.0", "cc-by-nd", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION NO DERIVATIVES 2.0 GENERIC` | ["cc-by-nd", "cc-by-nd", "cc", null, null, true] | ["cc-by-nd-2.0", "cc-by-nd", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION NO DERIVATIVES 2.5 GENERIC` | ["cc-by-nd", "cc-by-nd", "cc", null, null, true] | ["cc-by-nd-2.5", "cc-by-nd", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION NO DERIVATIVES 3.0 GERMANY` | ["cc-by-nd", "cc-by-nd", "cc", null, null, true] | ["cc-by-nd-3.0", "cc-by-nd", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION NO DERIVATIVES 3.0 UNPORTED` | ["cc-by-nd", "cc-by-nd", "cc", null, null, true] | ["cc-by-nd-3.0", "cc-by-nd", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION NO DERIVATIVES 4.0 INTERNATIONAL` | ["cc-by-nd", "cc-by-nd", "cc", null, null, true] | ["cc-by-nd-4.0", "cc-by-nd", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION NON COMMERCIAL 1.0 GENERIC` | ["cc-by-nc", "cc-by-nc", "cc", null, null, true] | ["cc-by-nc-1.0", "cc-by-nc", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION NON COMMERCIAL 2.0 GENERIC` | ["cc-by-nc", "cc-by-nc", "cc", null, null, true] | ["cc-by-nc-2.0", "cc-by-nc", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION NON COMMERCIAL 2.5 GENERIC` | ["cc-by-nc", "cc-by-nc", "cc", null, null, true] | ["cc-by-nc-2.5", "cc-by-nc", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION NON COMMERCIAL 3.0 GERMANY` | ["cc-by-nc", "cc-by-nc", "cc", null, null, true] | ["cc-by-nc-3.0", "cc-by-nc", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION NON COMMERCIAL 3.0 UNPORTED` | ["cc-by-nc", "cc-by-nc", "cc", null, null, true] | ["cc-by-nc-3.0", "cc-by-nc", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION NON COMMERCIAL 4.0 INTERNATIONAL` | ["cc-by-nc", "cc-by-nc", "cc", null, null, true] | ["cc-by-nc-4.0", "cc-by-nc", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION NON COMMERCIAL NO DERIVATIVES 1.0 GENERIC` | ["cc-by-nc-nd", "cc-by-nc-nd", "cc", null, null, true] | ["cc-by-nc-nd-1.0", "cc-by-nc-nd", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION NON COMMERCIAL NO DERIVATIVES 2.0 GENERIC` | ["cc-by-nc-nd", "cc-by-nc-nd", "cc", null, null, true] | ["cc-by-nc-nd-2.0", "cc-by-nc-nd", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION NON COMMERCIAL NO DERIVATIVES 2.5 GENERIC` | ["cc-by-nc-nd", "cc-by-nc-nd", "cc", null, null, true] | ["cc-by-nc-nd-2.5", "cc-by-nc-nd", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION NON COMMERCIAL NO DERIVATIVES 3.0 GERMANY` | ["cc-by-nc-nd", "cc-by-nc-nd", "cc", null, null, true] | ["cc-by-nc-nd-3.0", "cc-by-nc-nd", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION NON COMMERCIAL NO DERIVATIVES 3.0 IGO` | ["cc-by-nc-nd", "cc-by-nc-nd", "cc", null, null, true] | ["cc-by-nc-nd-3.0", "cc-by-nc-nd", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION NON COMMERCIAL NO DERIVATIVES 3.0 UNPORTED` | ["cc-by-nc-nd", "cc-by-nc-nd", "cc", null, null, true] | ["cc-by-nc-nd-3.0", "cc-by-nc-nd", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION NON COMMERCIAL NO DERIVATIVES 4.0 INTERNATIONAL` | ["cc-by-nc-nd", "cc-by-nc-nd", "cc", null, null, true] | ["cc-by-nc-nd-4.0", "cc-by-nc-nd", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION NON COMMERCIAL SHARE ALIKE 1.0 GENERIC` | ["cc-by-nc-sa", "cc-by-nc-sa", "cc", null, null, true] | ["cc-by-nc-sa-1.0", "cc-by-nc-sa", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION NON COMMERCIAL SHARE ALIKE 2.0 ENGLAND AND WALES` | ["cc-by-nc-sa", "cc-by-nc-sa", "cc", null, null, true] | ["cc-by-nc-sa-2.0", "cc-by-nc-sa", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION NON COMMERCIAL SHARE ALIKE 2.0 GENERIC` | ["cc-by-nc-sa", "cc-by-nc-sa", "cc", null, null, true] | ["cc-by-nc-sa-2.0", "cc-by-nc-sa", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION NON COMMERCIAL SHARE ALIKE 2.0 GERMANY` | ["cc-by-nc-sa", "cc-by-nc-sa", "cc", null, null, true] | ["cc-by-nc-sa-2.0", "cc-by-nc-sa", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION NON COMMERCIAL SHARE ALIKE 2.5 GENERIC` | ["cc-by-nc-sa", "cc-by-nc-sa", "cc", null, null, true] | ["cc-by-nc-sa-2.5", "cc-by-nc-sa", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION NON COMMERCIAL SHARE ALIKE 3.0 GERMANY` | ["cc-by-nc-sa", "cc-by-nc-sa", "cc", null, null, true] | ["cc-by-nc-sa-3.0", "cc-by-nc-sa", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION NON COMMERCIAL SHARE ALIKE 3.0 IGO` | ["cc-by-nc-sa", "cc-by-nc-sa", "cc", null, null, true] | ["cc-by-nc-sa-3.0", "cc-by-nc-sa", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION NON COMMERCIAL SHARE ALIKE 3.0 UNPORTED` | ["cc-by-nc-sa", "cc-by-nc-sa", "cc", null, null, true] | ["cc-by-nc-sa-3.0", "cc-by-nc-sa", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION NON COMMERCIAL SHARE ALIKE 4.0 INTERNATIONAL` | ["cc-by-nc-sa", "cc-by-nc-sa", "cc", null, null, true] | ["cc-by-nc-sa-4.0", "cc-by-nc-sa", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION SHARE ALIKE 1.0 GENERIC` | ["cc-by-sa", "cc-by-sa", "cc", null, null, true] | ["cc-by-sa-1.0", "cc-by-sa", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION SHARE ALIKE 2.0 ENGLAND AND WALES` | ["cc-by-sa", "cc-by-sa", "cc", null, null, true] | ["cc-by-sa-2.0", "cc-by-sa", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION SHARE ALIKE 2.0 GENERIC` | ["cc-by-sa", "cc-by-sa", "cc", null, null, true] | ["cc-by-sa-2.0", "cc-by-sa", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION SHARE ALIKE 2.5 GENERIC` | ["cc-by-sa", "cc-by-sa", "cc", null, null, true] | ["cc-by-sa-2.5", "cc-by-sa", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION SHARE ALIKE 3.0 AUSTRIA` | ["cc-by-sa", "cc-by-sa", "cc", null, null, true] | ["cc-by-sa-3.0", "cc-by-sa", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION SHARE ALIKE 3.0 GERMANY` | ["cc-by-sa", "cc-by-sa", "cc", null, null, true] | ["cc-by-sa-3.0", "cc-by-sa", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION SHARE ALIKE 3.0 UNPORTED` | ["cc-by-sa", "cc-by-sa", "cc", null, null, true] | ["cc-by-sa-3.0", "cc-by-sa", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION SHARE ALIKE 4.0 INTERNATIONAL` | ["cc-by-sa", "cc-by-sa", "cc", null, null, true] | ["cc-by-sa-4.0", "cc-by-sa", "cc", null, null, true] |
+| EXPECTED (step 5) | `CREATIVE COMMONS ATTRIBUTION-NONCOMMERCIAL-SHAREALIKE 2.0 FRANCE` | ["cc-by-nc-sa", "cc-by-nc-sa", "cc", null, null, true] | ["cc-by-nc-sa-2.0", "cc-by-nc-sa", "cc", null, null, true] |
+| EXPECTED (step 5) | `Creative Commons Attribution 1.0 Generic` | ["creative commons attribution 1.0 generic", "creative commons attribution 1.0 generic", "unknown", null, null, false] | ["cc-by-1.0", "cc-by", "cc", null, null, true] |
+| EXPECTED (step 5) | `Creative Commons Attribution 2.0 Generic` | ["creative commons attribution 2.0 generic", "creative commons attribution 2.0 generic", "unknown", null, null, false] | ["cc-by-2.0", "cc-by", "cc", null, null, true] |
+| EXPECTED (step 5) | `Creative Commons Attribution 2.5 Australia` | ["creative commons attribution 2.5 australia", "creative commons attribution 2.5 australia", "unknown", null, null, false] | ["cc-by-2.5", "cc-by", "cc", null, null, true] |
+| EXPECTED (step 5) | `Creative Commons Attribution 2.5 Generic` | ["creative commons attribution 2.5 generic", "creative commons attribution 2.5 generic", "unknown", null, null, false] | ["cc-by-2.5", "cc-by", "cc", null, null, true] |
+| EXPECTED (step 5) | `Creative Commons Attribution 3.0 Australia` | ["creative commons attribution 3.0 australia", "creative commons attribution 3.0 australia", "unknown", null, null, false] | ["cc-by-3.0", "cc-by", "cc", null, null, true] |
+| EXPECTED (step 5) | `Creative Commons Attribution 3.0 Austria` | ["creative commons attribution 3.0 austria", "creative commons attribution 3.0 austria", "unknown", null, null, false] | ["cc-by-3.0", "cc-by", "cc", null, null, true] |
+| EXPECTED (step 5) | `Creative Commons Attribution 3.0 Germany` | ["creative commons attribution 3.0 germany", "creative commons attribution 3.0 germany", "unknown", null, null, false] | ["cc-by-3.0", "cc-by", "cc", null, null, true] |
+| EXPECTED (step 5) | `Creative Commons Attribution 3.0 Netherlands` | ["creative commons attribution 3.0 netherlands", "creative commons attribution 3.0 netherlands", "unknown", null, null, false] | ["cc-by-3.0", "cc-by", "cc", null, null, true] |
+| EXPECTED (step 5) | `Creative Commons Attribution 3.0 United States` | ["creative commons attribution 3.0 united states", "creative commons attribution 3.0 united states", "unknown", null, null, false] | ["cc-by-3.0", "cc-by", "cc", null, null, true] |
+| EXPECTED (step 5) | `Creative Commons Attribution 3.0 Unported` | ["creative commons attribution 3.0 unported", "creative commons attribution 3.0 unported", "unknown", null, null, false] | ["cc-by-3.0", "cc-by", "cc", null, null, true] |
+| EXPECTED (step 5) | `Creative Commons Attribution No Derivatives 1.0 Generic` | ["cc-by-nd", "cc-by-nd", "cc", null, null, true] | ["cc-by-nd-1.0", "cc-by-nd", "cc", null, null, true] |
+| EXPECTED (step 5) | `Creative Commons Attribution No Derivatives 2.0 Generic` | ["cc-by-nd", "cc-by-nd", "cc", null, null, true] | ["cc-by-nd-2.0", "cc-by-nd", "cc", null, null, true] |
+| EXPECTED (step 5) | `Creative Commons Attribution No Derivatives 2.5 Generic` | ["cc-by-nd", "cc-by-nd", "cc", null, null, true] | ["cc-by-nd-2.5", "cc-by-nd", "cc", null, null, true] |
+
+… 42 more expected changes (`--full`)
+
+**Tests** base {'passed': 847, 'failed': 7, 'total': 854} → current {'passed': 862, 'failed': 7, 'total': 869}
+
+Old tests: 847 passed, 7 not passing; new tests: 15/15 passed
 
 No old test changed outcome.
 

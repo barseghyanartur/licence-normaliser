@@ -47,6 +47,32 @@ first.
 4. **Prose pattern scan** - regex patterns from `data/prose/prose_patterns.json` (for strings >20 chars)
 5. **Fallback** - key = cleaned string, family = unknown
 
+### Prose pattern ordering
+
+`data/prose/prose_patterns.json` is scanned top to bottom and the first
+match wins, so the order of entries is part of the data:
+
+- **Specific before general.** URLs first, then short tokens
+  (`cc by-sa 4.0`), then long-form prose
+  (`Attribution-ShareAlike 4.0 International`).
+- **Versioned before versionless.** Every versioned pattern of a CC type
+  comes directly before the versionless pattern of the same type and form,
+  e.g. `attribution.{0,30}share.?alike.{0,20}\b4\.0\b` before
+  `attribution.{0,30}share.?alike`. Otherwise the version is dropped.
+- **Most specific type first.** `by-nc-nd`, `by-nc-sa`, `by-nc`, `by-nd`,
+  `by-sa`, then plain `by`; within a type, by version. Plain `by` patterns
+  need the version right after the name
+  (`creative\s+commons\s+attribution\s+4\.0`) so they cannot capture the
+  more specific forms.
+- Use bounded gaps only (`.{0,30}`), no nested quantifiers, and no `$` or
+  `\Z` anchors.
+- Only add versioned patterns for type and version combinations that exist
+  as keys in the registry or aliases.
+
+`tests/test_review_prose.py` enforces the rule: when one pattern (without
+a trailing `\b`) is a prefix of another, the longer pattern must come
+first.
+
 ### Key files
 
 | File | Purpose |
