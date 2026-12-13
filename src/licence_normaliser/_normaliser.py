@@ -32,6 +32,12 @@ __all__ = ("LicenceNormaliser",)
 _WHITESPACE_RE = re.compile(r"\s+")
 _MAX_INPUT = 4096
 
+# The one family instance used by ``_make_unknown`` (the fallback factory).
+# Strict mode tests identity against it, so it rejects only input that fell
+# through every stage. A resolved registry key with no family mapping also
+# has family key "unknown", but a different (equal) instance, and passes.
+_UNKNOWN_FAMILY = LicenceFamily(key="unknown")
+
 
 class LicenceNormaliser:
     """Configurable licence normalisation with plugin-based data sources.
@@ -633,7 +639,7 @@ class LicenceNormaliser:
             else:
                 v = self._resolve_impl(cleaned)
 
-        if strict and v.family.key == "unknown":
+        if strict and v.family is _UNKNOWN_FAMILY:
             raise LicenceNotFoundError(raw, v.key) from None
         return v
 
@@ -647,7 +653,7 @@ class LicenceNormaliser:
         results: list[LicenceVersion] = []
         for raw in raws:
             v = self.normalise_licence(raw, strict=False, trace=trace)
-            if strict and v.family.key == "unknown":
+            if strict and v.family is _UNKNOWN_FAMILY:
                 raise LicenceNotFoundError(raw, v.key) from None
             results.append(v)
         return results
@@ -702,8 +708,7 @@ class LicenceNormaliser:
 
     def _make_unknown(self, key: str) -> LicenceVersion:
         """Factory: build an unknown LicenceVersion for unresolved input."""
-        family = LicenceFamily(key="unknown")
-        name = LicenceName(key=key, family=family)
+        name = LicenceName(key=key, family=_UNKNOWN_FAMILY)
         return LicenceVersion(key=key, url=None, licence=name)
 
     def _infer_family(self, key: str) -> str:
