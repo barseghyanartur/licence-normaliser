@@ -195,8 +195,16 @@ def _expected_test(nodeid: str, steps: list[int]) -> Optional[int]:
     return None
 
 
+def _esc(text: str) -> str:
+    return text.replace("|", "\\|")
+
+
 def _fmt(row: Optional[Row]) -> str:
-    return "∅" if row is None else json.dumps(row, ensure_ascii=False)
+    return "∅" if row is None else _esc(json.dumps(row, ensure_ascii=False))
+
+
+def _row(status: str, inp: str, b: Optional[Row], a: Optional[Row]) -> str:
+    return f"| {status} | `{_esc(inp)}` | {_fmt(b)} | {_fmt(a)} |"
 
 
 def compare(
@@ -253,40 +261,38 @@ def compare(
     br, cr = ba["results"], ca["results"]
     expected: list[str] = []
     unexpected: list[str] = []
-    new_inputs: list[str] = []
     by_step: dict[str, int] = {}
     for inp, a in cr.items():
         b = br.get(inp)
         if b is None:
-            new_inputs.append(f"- new input `{inp}` → {_fmt(a)}")
+            expected.append(_row("new input", inp, None, a))
             continue
         if b == a:
             continue
         ok, used = classify_row(inp, b, a, steps)
-        line = f"`{inp}`: {_fmt(b)} → {_fmt(a)}"
         if ok:
             tag = "+".join(str(s) for s in used)
             by_step[tag] = by_step.get(tag, 0) + 1
-            expected.append(f"- EXPECTED (step {tag}) {line}")
+            expected.append(_row(f"EXPECTED (step {tag})", inp, b, a))
         else:
-            unexpected.append(f"- UNEXPECTED {line}")
+            unexpected.append(_row("UNEXPECTED", inp, b, a))
     unexpected.extend(
-        f"- UNEXPECTED input missing from current: `{inp}`"
+        _row("UNEXPECTED (missing)", inp, br[inp], None)
         for inp in sorted(br.keys() - cr.keys())
     )
     if unexpected:
         flags.append({"kind": "accuracy", "unexpected": len(unexpected)})
     out.append(
-        f"**Accuracy changes** ({len(expected)} expected, "
+        f"**Accuracy changes** ({len(expected)} expected or new, "
         f"{len(unexpected)} unexpected; expected by step: {by_step or '{}'})\n"
     )
-    out.extend(unexpected)
+    shown = unexpected + (expected if full else expected[:60])
+    if shown:
+        out.append("| status | input | before | after |")
+        out.append("| --- | --- | --- | --- |")
+        out.extend(shown)
     if len(expected) > 60 and not full:
-        out.extend(expected[:60])
-        out.append(f"- … {len(expected) - 60} more expected changes (see --full)")
-    else:
-        out.extend(expected)
-    out.extend(new_inputs)
+        out.append(f"\n… {len(expected) - 60} more expected changes (`--full`)")
     out.append("")
 
     # ---------------- tests
@@ -300,21 +306,28 @@ def compare(
             continue
         s = _expected_test(nodeid, steps)
         if s is not None and cres == "failed":
-            changed.append(f"- EXPECTED (step {s}) `{nodeid}`: {bres} → {cres}")
+            changed.append(
+                f"| EXPECTED (step {s}) | `{_esc(nodeid)}` | {bres} | {cres} |"
+            )
         else:
-            changed.append(f"- UNEXPECTED `{nodeid}`: {bres} → {cres}")
+            changed.append(f"| UNEXPECTED | `{_esc(nodeid)}` | {bres} | {cres} |")
             stop = True
     new_tests = {k: v for k, v in co.items() if k not in bo}
     new_bad = {k: v for k, v in new_tests.items() if v != "passed"}
+    for k, v in new_bad.items():
+        changed.append(f"| NEW TEST NOT PASSING | `{_esc(k)}` | | {v} |")
+        stop = True
     old_fail = sum(1 for k in bo if co.get(k) not in ("passed", None))
     out.append(
         f"Old tests: {len(bo) - old_fail} passed, {old_fail} not passing; "
         f"new tests: {len(new_tests) - len(new_bad)}/{len(new_tests)} passed\n"
     )
-    out.extend(changed or ["- no old test changed outcome"])
-    for k, v in new_bad.items():
-        out.append(f"- NEW TEST NOT PASSING `{k}`: {v}")
-        stop = True
+    if changed:
+        out.append("| status | test | before | after |")
+        out.append("| --- | --- | --- | --- |")
+        out.extend(changed)
+    else:
+        out.append("No old test changed outcome.")
     if stop:
         flags.append({"kind": "tests", "reason": "unexpected old-test change"})
     out.append("")
