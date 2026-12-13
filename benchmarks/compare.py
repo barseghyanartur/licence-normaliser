@@ -83,12 +83,14 @@ _S2_NAMES = {
     "lgpl-3.0-or-later": "lgpl-3",
     "agpl-3.0-or-later": "agpl-3",
 }
-_S2_INPUT_RE = re.compile(r"\+|or[- ]later", re.IGNORECASE)
+# Only the licence-ID forms the step targets, e.g. "GPL-2.0+" or
+# "lgpl-2.1-or-later"; URLs that happen to contain "+" do not count.
+_S2_INPUT_RE = re.compile(r"(?:a|l)?gpl-[23]\.[01](?:\+|-or-later)", re.IGNORECASE)
 
 
 def _step2(inp: str, b: Row, a: Row) -> bool:
     name = _S2_NAMES.get(a[0])
-    if name is None or not _S2_INPUT_RE.search(inp):
+    if name is None or not _S2_INPUT_RE.fullmatch(inp):
         return False
     if a[1] != name or a[2] != "copyleft" or a[3:5] != [None, None]:
         return False

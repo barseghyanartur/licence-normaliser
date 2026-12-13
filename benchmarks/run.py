@@ -258,7 +258,10 @@ def tests_snapshot(run_dir: Path) -> dict[str, Any]:
         text=True,
         env=env,
     )
-    (run_dir / "pytest.log").write_text(proc.stdout[-20000:] + proc.stderr[-5000:])
+    log = proc.stdout[-20000:] + proc.stderr[-5000:]
+    (run_dir / "pytest.log").write_text(
+        "\n".join(line.rstrip() for line in log.splitlines()) + "\n"
+    )
     outcomes: dict[str, str] = {}
     for case in ET.parse(xml_path).getroot().iter("testcase"):
         nodeid = f"{case.get('classname')}::{case.get('name')}"

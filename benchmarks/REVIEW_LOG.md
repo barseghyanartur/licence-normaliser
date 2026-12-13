@@ -1,5 +1,7 @@
 # Review log: licence-normaliser review fixes (round 1)
 
+<!-- markdownlint-configure-file { "MD024": { "siblings_only": true } } -->
+
 Base commit: `c400d99`. Work branch: `fix/review-round-1`.
 Machine: Apple M3 Max, macOS, CPython 3.12.11 (see `baseline/env.json`).
 
@@ -61,7 +63,7 @@ Machine: Apple M3 Max, macOS, CPython 3.12.11 (see `baseline/env.json`).
 Convention: a step's commit sha is filled into its heading by the next
 step's commit (a commit cannot contain its own sha).
 
-## Step 01 — Remove wrong "International" aliases from IGO entries   (commit pending)   STATUS: OK
+## Step 01 — Remove wrong "International" aliases from IGO entries   (commit 61a9223)   STATUS: OK
 
 Change: deleted lines 332, 333, 665 and 666 of `data/aliases/aliases.json`
 (the four "International" alias strings inside the `cc by 4.0-igo` and
@@ -154,3 +156,299 @@ Old tests: 794 passed, 0 not passing; new tests: 8/8 passed
 No old test changed outcome.
 
 STATUS: OK
+
+## Step 02 — Keep "or later" (`+` / `-or-later`) distinct   (commit pending)   STATUS: FLAGGED
+
+Change (`data/aliases/aliases.json` only):
+
+- New entries `agpl-3.0+`, `gpl-2.0+`, `gpl-3.0+` with version keys
+  `agpl-3.0-or-later`, `gpl-2.0-or-later`, `gpl-3.0-or-later`
+  (names `agpl-3`, `gpl-2`, `gpl-3`, family `copyleft`). The `+` strings were
+  removed from the `agpl-3`, `gpl-2` and `gpl-3` entries; the `gpl-3`
+  `justification` text was updated to match.
+- Existing `lgpl-2.1+` / `lgpl-3.0+` entries now point at
+  `lgpl-2.1-or-later` / `lgpl-3.0-or-later`. Their `aliases` (`lgpl 2.1`,
+  `lgpl 3.0`) were plain-version forms already present in other entries,
+  so they were dropped (keeping them would map them to "or later" and trip
+  the Step 1 guard). Their `urls` are the plain GNU licence pages, so they
+  were moved to the `lgpl-2` / `lgpl-3` entries: URL resolution is
+  unchanged (`lgpl-2.1`, `lgpl-3.0`), covered by new tests.
+- `lgpl-2.1-or-later` removed from the `lgpl-2` entry; it now resolves via
+  the SPDX registry to `lgpl-2.1-or-later`.
+- No third-party file changed. `find_alias_duplicates.py` was not needed.
+- Optional sub-commit (`gplv2+`, `gplv3+`, …) **not done**, to keep the
+  step minimal; left for the maintainer.
+
+New tests (`test_review_aliases.py`), run before the fix: all 11
+"or later" tests FAILED; the 8 plain/`-only` guards passed. After: 27/27
+new tests pass, Step 1 guard still passes.
+
+### Performance (vs baseline / vs previous)
+
+No flags (all within ±6%).
+
+### Accuracy changes  (31 expected, 24 unexpected)
+
+- Expected (31): every `+` / `-or-later` GPL, LGPL, AGPL 2.x/3.x input in
+  three casings changes key, or (already `*-or-later` via the registry)
+  keeps its key and changes `licence.key` to the plain name.
+- **UNEXPECTED (24), reason for the flag:** GNU / SPDX `seeAlso` URLs that
+  resolve through the **URL stage** to an existing `*-or-later` key, e.g.
+  `https://www.gnu.org/licenses/gpl-3.0-standalone.html`,
+  `https://www.gnu.org/licenses/agpl.txt`,
+  `https://www.gnu.org/licenses/lgpl+gpl-3.0.txt`, the OpenJDK licence URL.
+  Their key is unchanged; only `licence.key` moves from `X-or-later` to
+  the plain name (`gpl-3`, …). Checked programmatically: all 24 match
+  exactly that pattern. It is the same intended hierarchy change as the
+  registry case (names are mapped per `version_key`), but the task only
+  predicted it for the registry path, so it is reported as UNEXPECTED.
+- **Intended hierarchy change needing maintainer review:** every input
+  resolving to `*-or-later` now has `licence.key` `gpl-2` / `gpl-3` /
+  `lgpl-2.1` / `lgpl-3` / `agpl-3` instead of the version key itself.
+
+### Old tests changed  (expected 7 / unexpected 0)
+
+All 7 are the predicted ones; they encode the old behaviour and were not
+edited: `test_aliases.py` cases `gpl-3.0+`, `gpl-2.0+`, `agpl-3.0+`,
+`lgpl-2.1+`, `lgpl-3.0+` (lines 29–35) and `test_integration.py` case
+`gpl-3.0+` (line 59; parametrized twice, trace False/True).
+
+### Notes / decisions needing the maintainer
+
+- Plain deprecated IDs (`GPL-2.0` → `gpl-2.0`, `LGPL-2.1` → `lgpl-2.1`)
+  and `lgpl-2.1-only` → `lgpl-2.1` are untouched (pinned by
+  `test_alias_expansion.py:277-278`, `test_integration.py:68,72`). Should
+  they map to `-only` keys?
+- Is the `licence.key` change for `*-or-later` inputs acceptable (both the
+  registry and the URL paths)?
+- Harness: Step 2's input rule in `compare.py` was tightened to the exact
+  `+` / `-or-later` licence-ID forms; a first version also accepted any
+  input containing `+` (the `lgpl+gpl-3.0.txt` URL), which would have
+  hidden 3 of the URL-path changes.
+
+### compare.py output: cumulative (vs baseline)
+
+**`baseline` → `02-or-later`** (cumulative, rules of steps [1, 2])
+
+**Performance** (median; ±30% flags)
+
+| metric | base | current | Δ% | status |
+| --- | ---: | ---: | ---: | --- |
+| import_ms | 23.377 | 23.162 | -0.9 | ok |
+| construct_ms | 12.478 | 12.201 | -2.2 | ok |
+| memory_construct_kib | 3583.898 | 3584.315 | +0.0 | ok |
+| cached_hit_us | 0.791 | 0.758 | -4.1 | ok |
+| alias_hit_us | 3.237 | 3.075 | -5.0 | ok |
+| registry_hit_us | 3.068 | 2.938 | -4.2 | ok |
+| url_hit_us | 4.487 | 4.262 | -5.0 | ok |
+| cc_jurisdiction_url_us | 4.938 | 4.793 | -2.9 | ok |
+| prose_hit_us | 46.933 | 45.113 | -3.9 | ok |
+| prose_miss_long_us | 2443.407 | 2316.004 | -5.2 | ok |
+| unknown_short_us | 16.332 | 15.911 | -2.6 | ok |
+| trace_call_us | 48.629 | 47.249 | -2.8 | ok |
+| batch_corpus_ms | 0.300 | 0.292 | -2.7 | ok |
+
+**Accuracy aggregates** (±30% flags)
+
+| aggregate | base | current | Δ% | status |
+| --- | ---: | ---: | ---: | --- |
+| inputs | 16299 | 16299 | +0.0 | ok |
+| family_unknown | 12129 | 12129 | +0.0 | ok |
+| strict_fail | 12129 | 12129 | +0.0 | ok |
+| distinct_keys | 3665 | 3665 | +0.0 | ok |
+
+**Accuracy changes** (44 expected or new, 24 unexpected; expected by step: {'2': 31, '1': 13})
+
+| status | input | before | after |
+| --- | --- | --- | --- |
+| UNEXPECTED | `HTTPS://GITHUB.COM/OPENJDK/JDK/BLOB/6162E2C5213C5DD7C1127FD9616B543EFA898962/LICENSE` | ["gpl-2.0-or-later", "gpl-2.0-or-later", "copyleft", null, null, true] | ["gpl-2.0-or-later", "gpl-2", "copyleft", null, null, true] |
+| UNEXPECTED | `HTTPS://WWW.GNU.ORG/LICENSES/AGPL.TXT` | ["agpl-3.0-or-later", "agpl-3.0-or-later", "copyleft", null, null, true] | ["agpl-3.0-or-later", "agpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `HTTPS://WWW.GNU.ORG/LICENSES/GPL-3.0-STANDALONE.HTML` | ["gpl-3.0-or-later", "gpl-3.0-or-later", "copyleft", null, null, true] | ["gpl-3.0-or-later", "gpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `HTTPS://WWW.GNU.ORG/LICENSES/LGPL+GPL-3.0.TXT` | ["lgpl-3.0-or-later", "lgpl-3.0-or-later", "copyleft", null, null, true] | ["lgpl-3.0-or-later", "lgpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `HTTPS://WWW.GNU.ORG/LICENSES/LGPL-3.0-STANDALONE.HTML` | ["lgpl-3.0-or-later", "lgpl-3.0-or-later", "copyleft", null, null, true] | ["lgpl-3.0-or-later", "lgpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `HTTPS://WWW.GNU.ORG/LICENSES/OLD-LICENSES/GPL-2.0-STANDALONE.HTML` | ["gpl-2.0-or-later", "gpl-2.0-or-later", "copyleft", null, null, true] | ["gpl-2.0-or-later", "gpl-2", "copyleft", null, null, true] |
+| UNEXPECTED | `HTTPS://WWW.GNU.ORG/LICENSES/OLD-LICENSES/LGPL-2.1-STANDALONE.HTML` | ["lgpl-2.1-or-later", "lgpl-2.1-or-later", "copyleft", null, null, true] | ["lgpl-2.1-or-later", "lgpl-2.1", "copyleft", null, null, true] |
+| UNEXPECTED | `HTTPS://WWW.GNU.ORG/LICENSES/OLD-LICENSES/LGPL-2.1.HTML` | ["lgpl-2.1-or-later", "lgpl-2.1-or-later", "copyleft", null, null, true] | ["lgpl-2.1-or-later", "lgpl-2.1", "copyleft", null, null, true] |
+| UNEXPECTED | `Https://Github.Com/Openjdk/Jdk/Blob/6162E2C5213C5Dd7C1127Fd9616B543Efa898962/License` | ["gpl-2.0-or-later", "gpl-2.0-or-later", "copyleft", null, null, true] | ["gpl-2.0-or-later", "gpl-2", "copyleft", null, null, true] |
+| UNEXPECTED | `Https://Www.Gnu.Org/Licenses/Agpl.Txt` | ["agpl-3.0-or-later", "agpl-3.0-or-later", "copyleft", null, null, true] | ["agpl-3.0-or-later", "agpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `Https://Www.Gnu.Org/Licenses/Gpl-3.0-Standalone.Html` | ["gpl-3.0-or-later", "gpl-3.0-or-later", "copyleft", null, null, true] | ["gpl-3.0-or-later", "gpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `Https://Www.Gnu.Org/Licenses/Lgpl+Gpl-3.0.Txt` | ["lgpl-3.0-or-later", "lgpl-3.0-or-later", "copyleft", null, null, true] | ["lgpl-3.0-or-later", "lgpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `Https://Www.Gnu.Org/Licenses/Lgpl-3.0-Standalone.Html` | ["lgpl-3.0-or-later", "lgpl-3.0-or-later", "copyleft", null, null, true] | ["lgpl-3.0-or-later", "lgpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `Https://Www.Gnu.Org/Licenses/Old-Licenses/Gpl-2.0-Standalone.Html` | ["gpl-2.0-or-later", "gpl-2.0-or-later", "copyleft", null, null, true] | ["gpl-2.0-or-later", "gpl-2", "copyleft", null, null, true] |
+| UNEXPECTED | `Https://Www.Gnu.Org/Licenses/Old-Licenses/Lgpl-2.1-Standalone.Html` | ["lgpl-2.1-or-later", "lgpl-2.1-or-later", "copyleft", null, null, true] | ["lgpl-2.1-or-later", "lgpl-2.1", "copyleft", null, null, true] |
+| UNEXPECTED | `Https://Www.Gnu.Org/Licenses/Old-Licenses/Lgpl-2.1.Html` | ["lgpl-2.1-or-later", "lgpl-2.1-or-later", "copyleft", null, null, true] | ["lgpl-2.1-or-later", "lgpl-2.1", "copyleft", null, null, true] |
+| UNEXPECTED | `https://github.com/openjdk/jdk/blob/6162e2c5213c5dd7c1127fd9616b543efa898962/LICENSE` | ["gpl-2.0-or-later", "gpl-2.0-or-later", "copyleft", null, null, true] | ["gpl-2.0-or-later", "gpl-2", "copyleft", null, null, true] |
+| UNEXPECTED | `https://www.gnu.org/licenses/agpl.txt` | ["agpl-3.0-or-later", "agpl-3.0-or-later", "copyleft", null, null, true] | ["agpl-3.0-or-later", "agpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `https://www.gnu.org/licenses/gpl-3.0-standalone.html` | ["gpl-3.0-or-later", "gpl-3.0-or-later", "copyleft", null, null, true] | ["gpl-3.0-or-later", "gpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `https://www.gnu.org/licenses/lgpl+gpl-3.0.txt` | ["lgpl-3.0-or-later", "lgpl-3.0-or-later", "copyleft", null, null, true] | ["lgpl-3.0-or-later", "lgpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `https://www.gnu.org/licenses/lgpl-3.0-standalone.html` | ["lgpl-3.0-or-later", "lgpl-3.0-or-later", "copyleft", null, null, true] | ["lgpl-3.0-or-later", "lgpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `https://www.gnu.org/licenses/old-licenses/gpl-2.0-standalone.html` | ["gpl-2.0-or-later", "gpl-2.0-or-later", "copyleft", null, null, true] | ["gpl-2.0-or-later", "gpl-2", "copyleft", null, null, true] |
+| UNEXPECTED | `https://www.gnu.org/licenses/old-licenses/lgpl-2.1-standalone.html` | ["lgpl-2.1-or-later", "lgpl-2.1-or-later", "copyleft", null, null, true] | ["lgpl-2.1-or-later", "lgpl-2.1", "copyleft", null, null, true] |
+| UNEXPECTED | `https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html` | ["lgpl-2.1-or-later", "lgpl-2.1-or-later", "copyleft", null, null, true] | ["lgpl-2.1-or-later", "lgpl-2.1", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `AGPL-3.0+` | ["agpl-3.0", "agpl-3", "copyleft", null, null, true] | ["agpl-3.0-or-later", "agpl-3", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `AGPL-3.0-OR-LATER` | ["agpl-3.0-or-later", "agpl-3.0-or-later", "copyleft", null, null, true] | ["agpl-3.0-or-later", "agpl-3", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `AGPL-3.0-or-later` | ["agpl-3.0-or-later", "agpl-3.0-or-later", "copyleft", null, null, true] | ["agpl-3.0-or-later", "agpl-3", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `Agpl-3.0+` | ["agpl-3.0", "agpl-3", "copyleft", null, null, true] | ["agpl-3.0-or-later", "agpl-3", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `Agpl-3.0-Or-Later` | ["agpl-3.0-or-later", "agpl-3.0-or-later", "copyleft", null, null, true] | ["agpl-3.0-or-later", "agpl-3", "copyleft", null, null, true] |
+| EXPECTED (step 1) | `CREATIVE COMMONS ATTRIBUTION 4.0 INTERNATIONAL` | ["cc-by-4.0-igo", "cc-by", "cc", null, "igo", true] | ["cc-by-4.0", "cc-by", "cc", null, null, true] |
+| EXPECTED (step 1) | `CREATIVE COMMONS ATTRIBUTION 4.0 INTERNATIONAL LICENSE` | ["cc-by-4.0-igo", "cc-by", "cc", null, "igo", true] | ["cc-by-4.0", "cc-by", "cc", null, null, true] |
+| EXPECTED (step 1) | `CREATIVE COMMONS ATTRIBUTION-NONCOMMERCIAL-NODERIVATIVES 3.0 INTERNATIONAL` | ["cc-by-nc-nd-3.0-igo", "cc-by-nc-nd", "cc", null, "igo", true] | ["cc-by-nc-nd-3.0", "cc-by-nc-nd", "cc", null, null, true] |
+| EXPECTED (step 1) | `CREATIVE COMMONS ATTRIBUTION-NONCOMMERCIAL-NODERIVATIVES 3.0 INTERNATIONAL LICENSE` | ["cc-by-nc-nd-3.0-igo", "cc-by-nc-nd", "cc", null, "igo", true] | ["cc-by-nc-nd-3.0", "cc-by-nc-nd", "cc", null, null, true] |
+| EXPECTED (step 1) | `Creative Commons Attribution 4.0 International` | ["cc-by-4.0-igo", "cc-by", "cc", null, "igo", true] | ["cc-by-4.0", "cc-by", "cc", null, null, true] |
+| EXPECTED (step 1) | `Creative Commons Attribution 4.0 International License` | ["cc-by-4.0-igo", "cc-by", "cc", null, "igo", true] | ["cc-by-4.0", "cc-by", "cc", null, null, true] |
+| EXPECTED (step 1) | `Creative Commons Attribution-Noncommercial-Noderivatives 3.0 International` | ["cc-by-nc-nd-3.0-igo", "cc-by-nc-nd", "cc", null, "igo", true] | ["cc-by-nc-nd-3.0", "cc-by-nc-nd", "cc", null, null, true] |
+| EXPECTED (step 1) | `Creative Commons Attribution-Noncommercial-Noderivatives 3.0 International License` | ["cc-by-nc-nd-3.0-igo", "cc-by-nc-nd", "cc", null, "igo", true] | ["cc-by-nc-nd-3.0", "cc-by-nc-nd", "cc", null, null, true] |
+| EXPECTED (step 2) | `GPL-2.0+` | ["gpl-2.0", "gpl-2", "copyleft", null, null, true] | ["gpl-2.0-or-later", "gpl-2", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `GPL-2.0-OR-LATER` | ["gpl-2.0-or-later", "gpl-2.0-or-later", "copyleft", null, null, true] | ["gpl-2.0-or-later", "gpl-2", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `GPL-2.0-or-later` | ["gpl-2.0-or-later", "gpl-2.0-or-later", "copyleft", null, null, true] | ["gpl-2.0-or-later", "gpl-2", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `GPL-3.0+` | ["gpl-3.0", "gpl-3", "copyleft", null, null, true] | ["gpl-3.0-or-later", "gpl-3", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `GPL-3.0-OR-LATER` | ["gpl-3.0-or-later", "gpl-3.0-or-later", "copyleft", null, null, true] | ["gpl-3.0-or-later", "gpl-3", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `GPL-3.0-or-later` | ["gpl-3.0-or-later", "gpl-3.0-or-later", "copyleft", null, null, true] | ["gpl-3.0-or-later", "gpl-3", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `Gpl-2.0+` | ["gpl-2.0", "gpl-2", "copyleft", null, null, true] | ["gpl-2.0-or-later", "gpl-2", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `Gpl-2.0-Or-Later` | ["gpl-2.0-or-later", "gpl-2.0-or-later", "copyleft", null, null, true] | ["gpl-2.0-or-later", "gpl-2", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `Gpl-3.0+` | ["gpl-3.0", "gpl-3", "copyleft", null, null, true] | ["gpl-3.0-or-later", "gpl-3", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `Gpl-3.0-Or-Later` | ["gpl-3.0-or-later", "gpl-3.0-or-later", "copyleft", null, null, true] | ["gpl-3.0-or-later", "gpl-3", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `LGPL-2.1+` | ["lgpl-2.1", "lgpl-2.1", "copyleft", null, null, true] | ["lgpl-2.1-or-later", "lgpl-2.1", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `LGPL-2.1-OR-LATER` | ["lgpl-2.1", "lgpl-2.1", "copyleft", null, null, true] | ["lgpl-2.1-or-later", "lgpl-2.1", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `LGPL-2.1-or-later` | ["lgpl-2.1", "lgpl-2.1", "copyleft", null, null, true] | ["lgpl-2.1-or-later", "lgpl-2.1", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `LGPL-3.0+` | ["lgpl-3.0", "lgpl-3", "copyleft", null, null, true] | ["lgpl-3.0-or-later", "lgpl-3", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `LGPL-3.0-OR-LATER` | ["lgpl-3.0-or-later", "lgpl-3.0-or-later", "copyleft", null, null, true] | ["lgpl-3.0-or-later", "lgpl-3", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `LGPL-3.0-or-later` | ["lgpl-3.0-or-later", "lgpl-3.0-or-later", "copyleft", null, null, true] | ["lgpl-3.0-or-later", "lgpl-3", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `Lgpl-2.1+` | ["lgpl-2.1", "lgpl-2.1", "copyleft", null, null, true] | ["lgpl-2.1-or-later", "lgpl-2.1", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `Lgpl-2.1-Or-Later` | ["lgpl-2.1", "lgpl-2.1", "copyleft", null, null, true] | ["lgpl-2.1-or-later", "lgpl-2.1", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `Lgpl-3.0+` | ["lgpl-3.0", "lgpl-3", "copyleft", null, null, true] | ["lgpl-3.0-or-later", "lgpl-3", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `Lgpl-3.0-Or-Later` | ["lgpl-3.0-or-later", "lgpl-3.0-or-later", "copyleft", null, null, true] | ["lgpl-3.0-or-later", "lgpl-3", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `agpl-3.0+` | ["agpl-3.0", "agpl-3", "copyleft", null, null, true] | ["agpl-3.0-or-later", "agpl-3", "copyleft", null, null, true] |
+| EXPECTED (step 1) | `creative commons attribution 4.0 international` | ["cc-by-4.0-igo", "cc-by", "cc", null, "igo", true] | ["cc-by-4.0", "cc-by", "cc", null, null, true] |
+| EXPECTED (step 1) | `creative commons attribution 4.0 international license` | ["cc-by-4.0-igo", "cc-by", "cc", null, "igo", true] | ["cc-by-4.0", "cc-by", "cc", null, null, true] |
+| EXPECTED (step 1) | `creative commons attribution-noncommercial-noderivatives 3.0 international` | ["cc-by-nc-nd-3.0-igo", "cc-by-nc-nd", "cc", null, "igo", true] | ["cc-by-nc-nd-3.0", "cc-by-nc-nd", "cc", null, null, true] |
+| EXPECTED (step 1) | `creative commons attribution-noncommercial-noderivatives 3.0 international license` | ["cc-by-nc-nd-3.0-igo", "cc-by-nc-nd", "cc", null, "igo", true] | ["cc-by-nc-nd-3.0", "cc-by-nc-nd", "cc", null, null, true] |
+| EXPECTED (step 2) | `gpl-2.0+` | ["gpl-2.0", "gpl-2", "copyleft", null, null, true] | ["gpl-2.0-or-later", "gpl-2", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `gpl-3.0+` | ["gpl-3.0", "gpl-3", "copyleft", null, null, true] | ["gpl-3.0-or-later", "gpl-3", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `lgpl-2.1+` | ["lgpl-2.1", "lgpl-2.1", "copyleft", null, null, true] | ["lgpl-2.1-or-later", "lgpl-2.1", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `lgpl-2.1-or-later` | ["lgpl-2.1", "lgpl-2.1", "copyleft", null, null, true] | ["lgpl-2.1-or-later", "lgpl-2.1", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `lgpl-3.0+` | ["lgpl-3.0", "lgpl-3", "copyleft", null, null, true] | ["lgpl-3.0-or-later", "lgpl-3", "copyleft", null, null, true] |
+| EXPECTED (step 1) | `Creative Commons Attribution-NonCommercial-NoDerivatives 3.0 International` | ["cc-by-nc-nd-3.0-igo", "cc-by-nc-nd", "cc", null, "igo", true] | ["cc-by-nc-nd-3.0", "cc-by-nc-nd", "cc", null, null, true] |
+
+**Tests** base {'passed': 794, 'total': 794} → current {'passed': 814, 'failed': 7, 'total': 821}
+
+Old tests: 787 passed, 7 not passing; new tests: 27/27 passed
+
+| status | test | before | after |
+| --- | --- | --- | --- |
+| EXPECTED (step 2) | `src.licence_normaliser.tests.test_aliases.TestNonCCAliases::test_non_cc_aliases[agpl-3.0+-agpl-3.0-copyleft]` | passed | failed |
+| EXPECTED (step 2) | `src.licence_normaliser.tests.test_aliases.TestNonCCAliases::test_non_cc_aliases[gpl-2.0+-gpl-2.0-copyleft]` | passed | failed |
+| EXPECTED (step 2) | `src.licence_normaliser.tests.test_aliases.TestNonCCAliases::test_non_cc_aliases[gpl-3.0+-gpl-3.0-copyleft]` | passed | failed |
+| EXPECTED (step 2) | `src.licence_normaliser.tests.test_aliases.TestNonCCAliases::test_non_cc_aliases[lgpl-2.1+-lgpl-2.1-copyleft]` | passed | failed |
+| EXPECTED (step 2) | `src.licence_normaliser.tests.test_aliases.TestNonCCAliases::test_non_cc_aliases[lgpl-3.0+-lgpl-3.0-copyleft]` | passed | failed |
+| EXPECTED (step 2) | `src.licence_normaliser.tests.test_integration::test_licence_matrix[gpl-3.0+-gpl-3.0-gpl-3-copyleft-None-None-False]` | passed | failed |
+| EXPECTED (step 2) | `src.licence_normaliser.tests.test_integration::test_licence_matrix[gpl-3.0+-gpl-3.0-gpl-3-copyleft-None-None-True]` | passed | failed |
+
+STATUS: FLAGGED
+
+### compare.py output: incremental (vs Step 01)
+
+**`01-cc-international-aliases` → `02-or-later`** (incremental, rules of steps [2])
+
+**Performance** (median; ±30% flags)
+
+| metric | base | current | Δ% | status |
+| --- | ---: | ---: | ---: | --- |
+| import_ms | 23.398 | 23.162 | -1.0 | ok |
+| construct_ms | 12.233 | 12.201 | -0.3 | ok |
+| memory_construct_kib | 3584.117 | 3584.315 | +0.0 | ok |
+| cached_hit_us | 0.767 | 0.758 | -1.1 | ok |
+| alias_hit_us | 3.103 | 3.075 | -0.9 | ok |
+| registry_hit_us | 2.967 | 2.938 | -1.0 | ok |
+| url_hit_us | 4.341 | 4.262 | -1.8 | ok |
+| cc_jurisdiction_url_us | 4.769 | 4.793 | +0.5 | ok |
+| prose_hit_us | 46.162 | 45.113 | -2.3 | ok |
+| prose_miss_long_us | 2381.873 | 2316.004 | -2.8 | ok |
+| unknown_short_us | 16.296 | 15.911 | -2.4 | ok |
+| trace_call_us | 47.414 | 47.249 | -0.3 | ok |
+| batch_corpus_ms | 0.294 | 0.292 | -0.8 | ok |
+
+**Accuracy aggregates** (±30% flags)
+
+| aggregate | base | current | Δ% | status |
+| --- | ---: | ---: | ---: | --- |
+| inputs | 16299 | 16299 | +0.0 | ok |
+| family_unknown | 12129 | 12129 | +0.0 | ok |
+| strict_fail | 12129 | 12129 | +0.0 | ok |
+| distinct_keys | 3665 | 3665 | +0.0 | ok |
+
+**Accuracy changes** (31 expected or new, 24 unexpected; expected by step: {'2': 31})
+
+| status | input | before | after |
+| --- | --- | --- | --- |
+| UNEXPECTED | `HTTPS://GITHUB.COM/OPENJDK/JDK/BLOB/6162E2C5213C5DD7C1127FD9616B543EFA898962/LICENSE` | ["gpl-2.0-or-later", "gpl-2.0-or-later", "copyleft", null, null, true] | ["gpl-2.0-or-later", "gpl-2", "copyleft", null, null, true] |
+| UNEXPECTED | `HTTPS://WWW.GNU.ORG/LICENSES/AGPL.TXT` | ["agpl-3.0-or-later", "agpl-3.0-or-later", "copyleft", null, null, true] | ["agpl-3.0-or-later", "agpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `HTTPS://WWW.GNU.ORG/LICENSES/GPL-3.0-STANDALONE.HTML` | ["gpl-3.0-or-later", "gpl-3.0-or-later", "copyleft", null, null, true] | ["gpl-3.0-or-later", "gpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `HTTPS://WWW.GNU.ORG/LICENSES/LGPL+GPL-3.0.TXT` | ["lgpl-3.0-or-later", "lgpl-3.0-or-later", "copyleft", null, null, true] | ["lgpl-3.0-or-later", "lgpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `HTTPS://WWW.GNU.ORG/LICENSES/LGPL-3.0-STANDALONE.HTML` | ["lgpl-3.0-or-later", "lgpl-3.0-or-later", "copyleft", null, null, true] | ["lgpl-3.0-or-later", "lgpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `HTTPS://WWW.GNU.ORG/LICENSES/OLD-LICENSES/GPL-2.0-STANDALONE.HTML` | ["gpl-2.0-or-later", "gpl-2.0-or-later", "copyleft", null, null, true] | ["gpl-2.0-or-later", "gpl-2", "copyleft", null, null, true] |
+| UNEXPECTED | `HTTPS://WWW.GNU.ORG/LICENSES/OLD-LICENSES/LGPL-2.1-STANDALONE.HTML` | ["lgpl-2.1-or-later", "lgpl-2.1-or-later", "copyleft", null, null, true] | ["lgpl-2.1-or-later", "lgpl-2.1", "copyleft", null, null, true] |
+| UNEXPECTED | `HTTPS://WWW.GNU.ORG/LICENSES/OLD-LICENSES/LGPL-2.1.HTML` | ["lgpl-2.1-or-later", "lgpl-2.1-or-later", "copyleft", null, null, true] | ["lgpl-2.1-or-later", "lgpl-2.1", "copyleft", null, null, true] |
+| UNEXPECTED | `Https://Github.Com/Openjdk/Jdk/Blob/6162E2C5213C5Dd7C1127Fd9616B543Efa898962/License` | ["gpl-2.0-or-later", "gpl-2.0-or-later", "copyleft", null, null, true] | ["gpl-2.0-or-later", "gpl-2", "copyleft", null, null, true] |
+| UNEXPECTED | `Https://Www.Gnu.Org/Licenses/Agpl.Txt` | ["agpl-3.0-or-later", "agpl-3.0-or-later", "copyleft", null, null, true] | ["agpl-3.0-or-later", "agpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `Https://Www.Gnu.Org/Licenses/Gpl-3.0-Standalone.Html` | ["gpl-3.0-or-later", "gpl-3.0-or-later", "copyleft", null, null, true] | ["gpl-3.0-or-later", "gpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `Https://Www.Gnu.Org/Licenses/Lgpl+Gpl-3.0.Txt` | ["lgpl-3.0-or-later", "lgpl-3.0-or-later", "copyleft", null, null, true] | ["lgpl-3.0-or-later", "lgpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `Https://Www.Gnu.Org/Licenses/Lgpl-3.0-Standalone.Html` | ["lgpl-3.0-or-later", "lgpl-3.0-or-later", "copyleft", null, null, true] | ["lgpl-3.0-or-later", "lgpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `Https://Www.Gnu.Org/Licenses/Old-Licenses/Gpl-2.0-Standalone.Html` | ["gpl-2.0-or-later", "gpl-2.0-or-later", "copyleft", null, null, true] | ["gpl-2.0-or-later", "gpl-2", "copyleft", null, null, true] |
+| UNEXPECTED | `Https://Www.Gnu.Org/Licenses/Old-Licenses/Lgpl-2.1-Standalone.Html` | ["lgpl-2.1-or-later", "lgpl-2.1-or-later", "copyleft", null, null, true] | ["lgpl-2.1-or-later", "lgpl-2.1", "copyleft", null, null, true] |
+| UNEXPECTED | `Https://Www.Gnu.Org/Licenses/Old-Licenses/Lgpl-2.1.Html` | ["lgpl-2.1-or-later", "lgpl-2.1-or-later", "copyleft", null, null, true] | ["lgpl-2.1-or-later", "lgpl-2.1", "copyleft", null, null, true] |
+| UNEXPECTED | `https://github.com/openjdk/jdk/blob/6162e2c5213c5dd7c1127fd9616b543efa898962/LICENSE` | ["gpl-2.0-or-later", "gpl-2.0-or-later", "copyleft", null, null, true] | ["gpl-2.0-or-later", "gpl-2", "copyleft", null, null, true] |
+| UNEXPECTED | `https://www.gnu.org/licenses/agpl.txt` | ["agpl-3.0-or-later", "agpl-3.0-or-later", "copyleft", null, null, true] | ["agpl-3.0-or-later", "agpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `https://www.gnu.org/licenses/gpl-3.0-standalone.html` | ["gpl-3.0-or-later", "gpl-3.0-or-later", "copyleft", null, null, true] | ["gpl-3.0-or-later", "gpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `https://www.gnu.org/licenses/lgpl+gpl-3.0.txt` | ["lgpl-3.0-or-later", "lgpl-3.0-or-later", "copyleft", null, null, true] | ["lgpl-3.0-or-later", "lgpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `https://www.gnu.org/licenses/lgpl-3.0-standalone.html` | ["lgpl-3.0-or-later", "lgpl-3.0-or-later", "copyleft", null, null, true] | ["lgpl-3.0-or-later", "lgpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `https://www.gnu.org/licenses/old-licenses/gpl-2.0-standalone.html` | ["gpl-2.0-or-later", "gpl-2.0-or-later", "copyleft", null, null, true] | ["gpl-2.0-or-later", "gpl-2", "copyleft", null, null, true] |
+| UNEXPECTED | `https://www.gnu.org/licenses/old-licenses/lgpl-2.1-standalone.html` | ["lgpl-2.1-or-later", "lgpl-2.1-or-later", "copyleft", null, null, true] | ["lgpl-2.1-or-later", "lgpl-2.1", "copyleft", null, null, true] |
+| UNEXPECTED | `https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html` | ["lgpl-2.1-or-later", "lgpl-2.1-or-later", "copyleft", null, null, true] | ["lgpl-2.1-or-later", "lgpl-2.1", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `AGPL-3.0+` | ["agpl-3.0", "agpl-3", "copyleft", null, null, true] | ["agpl-3.0-or-later", "agpl-3", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `AGPL-3.0-OR-LATER` | ["agpl-3.0-or-later", "agpl-3.0-or-later", "copyleft", null, null, true] | ["agpl-3.0-or-later", "agpl-3", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `AGPL-3.0-or-later` | ["agpl-3.0-or-later", "agpl-3.0-or-later", "copyleft", null, null, true] | ["agpl-3.0-or-later", "agpl-3", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `Agpl-3.0+` | ["agpl-3.0", "agpl-3", "copyleft", null, null, true] | ["agpl-3.0-or-later", "agpl-3", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `Agpl-3.0-Or-Later` | ["agpl-3.0-or-later", "agpl-3.0-or-later", "copyleft", null, null, true] | ["agpl-3.0-or-later", "agpl-3", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `GPL-2.0+` | ["gpl-2.0", "gpl-2", "copyleft", null, null, true] | ["gpl-2.0-or-later", "gpl-2", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `GPL-2.0-OR-LATER` | ["gpl-2.0-or-later", "gpl-2.0-or-later", "copyleft", null, null, true] | ["gpl-2.0-or-later", "gpl-2", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `GPL-2.0-or-later` | ["gpl-2.0-or-later", "gpl-2.0-or-later", "copyleft", null, null, true] | ["gpl-2.0-or-later", "gpl-2", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `GPL-3.0+` | ["gpl-3.0", "gpl-3", "copyleft", null, null, true] | ["gpl-3.0-or-later", "gpl-3", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `GPL-3.0-OR-LATER` | ["gpl-3.0-or-later", "gpl-3.0-or-later", "copyleft", null, null, true] | ["gpl-3.0-or-later", "gpl-3", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `GPL-3.0-or-later` | ["gpl-3.0-or-later", "gpl-3.0-or-later", "copyleft", null, null, true] | ["gpl-3.0-or-later", "gpl-3", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `Gpl-2.0+` | ["gpl-2.0", "gpl-2", "copyleft", null, null, true] | ["gpl-2.0-or-later", "gpl-2", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `Gpl-2.0-Or-Later` | ["gpl-2.0-or-later", "gpl-2.0-or-later", "copyleft", null, null, true] | ["gpl-2.0-or-later", "gpl-2", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `Gpl-3.0+` | ["gpl-3.0", "gpl-3", "copyleft", null, null, true] | ["gpl-3.0-or-later", "gpl-3", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `Gpl-3.0-Or-Later` | ["gpl-3.0-or-later", "gpl-3.0-or-later", "copyleft", null, null, true] | ["gpl-3.0-or-later", "gpl-3", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `LGPL-2.1+` | ["lgpl-2.1", "lgpl-2.1", "copyleft", null, null, true] | ["lgpl-2.1-or-later", "lgpl-2.1", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `LGPL-2.1-OR-LATER` | ["lgpl-2.1", "lgpl-2.1", "copyleft", null, null, true] | ["lgpl-2.1-or-later", "lgpl-2.1", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `LGPL-2.1-or-later` | ["lgpl-2.1", "lgpl-2.1", "copyleft", null, null, true] | ["lgpl-2.1-or-later", "lgpl-2.1", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `LGPL-3.0+` | ["lgpl-3.0", "lgpl-3", "copyleft", null, null, true] | ["lgpl-3.0-or-later", "lgpl-3", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `LGPL-3.0-OR-LATER` | ["lgpl-3.0-or-later", "lgpl-3.0-or-later", "copyleft", null, null, true] | ["lgpl-3.0-or-later", "lgpl-3", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `LGPL-3.0-or-later` | ["lgpl-3.0-or-later", "lgpl-3.0-or-later", "copyleft", null, null, true] | ["lgpl-3.0-or-later", "lgpl-3", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `Lgpl-2.1+` | ["lgpl-2.1", "lgpl-2.1", "copyleft", null, null, true] | ["lgpl-2.1-or-later", "lgpl-2.1", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `Lgpl-2.1-Or-Later` | ["lgpl-2.1", "lgpl-2.1", "copyleft", null, null, true] | ["lgpl-2.1-or-later", "lgpl-2.1", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `Lgpl-3.0+` | ["lgpl-3.0", "lgpl-3", "copyleft", null, null, true] | ["lgpl-3.0-or-later", "lgpl-3", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `Lgpl-3.0-Or-Later` | ["lgpl-3.0-or-later", "lgpl-3.0-or-later", "copyleft", null, null, true] | ["lgpl-3.0-or-later", "lgpl-3", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `agpl-3.0+` | ["agpl-3.0", "agpl-3", "copyleft", null, null, true] | ["agpl-3.0-or-later", "agpl-3", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `gpl-2.0+` | ["gpl-2.0", "gpl-2", "copyleft", null, null, true] | ["gpl-2.0-or-later", "gpl-2", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `gpl-3.0+` | ["gpl-3.0", "gpl-3", "copyleft", null, null, true] | ["gpl-3.0-or-later", "gpl-3", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `lgpl-2.1+` | ["lgpl-2.1", "lgpl-2.1", "copyleft", null, null, true] | ["lgpl-2.1-or-later", "lgpl-2.1", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `lgpl-2.1-or-later` | ["lgpl-2.1", "lgpl-2.1", "copyleft", null, null, true] | ["lgpl-2.1-or-later", "lgpl-2.1", "copyleft", null, null, true] |
+| EXPECTED (step 2) | `lgpl-3.0+` | ["lgpl-3.0", "lgpl-3", "copyleft", null, null, true] | ["lgpl-3.0-or-later", "lgpl-3", "copyleft", null, null, true] |
+
+**Tests** base {'passed': 802, 'total': 802} → current {'passed': 814, 'failed': 7, 'total': 821}
+
+Old tests: 795 passed, 7 not passing; new tests: 19/19 passed
+
+| status | test | before | after |
+| --- | --- | --- | --- |
+| EXPECTED (step 2) | `src.licence_normaliser.tests.test_aliases.TestNonCCAliases::test_non_cc_aliases[agpl-3.0+-agpl-3.0-copyleft]` | passed | failed |
+| EXPECTED (step 2) | `src.licence_normaliser.tests.test_aliases.TestNonCCAliases::test_non_cc_aliases[gpl-2.0+-gpl-2.0-copyleft]` | passed | failed |
+| EXPECTED (step 2) | `src.licence_normaliser.tests.test_aliases.TestNonCCAliases::test_non_cc_aliases[gpl-3.0+-gpl-3.0-copyleft]` | passed | failed |
+| EXPECTED (step 2) | `src.licence_normaliser.tests.test_aliases.TestNonCCAliases::test_non_cc_aliases[lgpl-2.1+-lgpl-2.1-copyleft]` | passed | failed |
+| EXPECTED (step 2) | `src.licence_normaliser.tests.test_aliases.TestNonCCAliases::test_non_cc_aliases[lgpl-3.0+-lgpl-3.0-copyleft]` | passed | failed |
+| EXPECTED (step 2) | `src.licence_normaliser.tests.test_integration::test_licence_matrix[gpl-3.0+-gpl-3.0-gpl-3-copyleft-None-None-False]` | passed | failed |
+| EXPECTED (step 2) | `src.licence_normaliser.tests.test_integration::test_licence_matrix[gpl-3.0+-gpl-3.0-gpl-3-copyleft-None-None-True]` | passed | failed |
+
+STATUS: FLAGGED

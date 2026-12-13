@@ -92,3 +92,59 @@ def test_no_alias_maps_to_more_than_one_version_key() -> None:
                 targets[alias].add(vkey)
     conflicts = {a: sorted(v) for a, v in targets.items() if len(v) > 1}
     assert conflicts == {}
+
+
+# --------------------------------------------------------------------------
+# Step 2: "or later" stays distinct
+# --------------------------------------------------------------------------
+
+OR_LATER_NAMES = {
+    "gpl-2.0-or-later": "gpl-2",
+    "gpl-3.0-or-later": "gpl-3",
+    "lgpl-2.1-or-later": "lgpl-2.1",
+    "lgpl-3.0-or-later": "lgpl-3",
+    "agpl-3.0-or-later": "agpl-3",
+}
+
+
+@pytest.mark.parametrize(
+    "raw,expected_key",
+    [
+        ("gpl-2.0+", "gpl-2.0-or-later"),
+        ("gpl-3.0+", "gpl-3.0-or-later"),
+        ("agpl-3.0+", "agpl-3.0-or-later"),
+        ("lgpl-2.1+", "lgpl-2.1-or-later"),
+        ("lgpl-3.0+", "lgpl-3.0-or-later"),
+        ("lgpl-2.1-or-later", "lgpl-2.1-or-later"),
+        ("GPL-2.0+", "gpl-2.0-or-later"),
+        ("GPL-3.0-or-later", "gpl-3.0-or-later"),
+        ("LGPL-2.1+", "lgpl-2.1-or-later"),
+        ("AGPL-3.0+", "agpl-3.0-or-later"),
+    ],
+)
+def test_or_later_is_distinct(raw: str, expected_key: str) -> None:
+    v = normalise_licence(raw)
+    assert v.key == expected_key
+    assert v.licence.key == OR_LATER_NAMES[expected_key]
+    assert v.family.key == "copyleft"
+
+
+@pytest.mark.parametrize(
+    "raw,expected_key",
+    [
+        ("GPL-2.0-only", "gpl-2.0-only"),
+        ("GPL-2.0", "gpl-2.0"),
+        ("LGPL-2.1", "lgpl-2.1"),
+        ("lgpl-2.1-only", "lgpl-2.1"),
+        ("lgpl 2.1", "lgpl-2.1"),
+        ("lgpl 3.0", "lgpl-3.0"),
+        ("https://www.gnu.org/licenses/lgpl-2.1.html", "lgpl-2.1"),
+        ("https://www.gnu.org/licenses/lgpl-3.0.html", "lgpl-3.0"),
+    ],
+)
+def test_plain_and_only_forms_unchanged(raw: str, expected_key: str) -> None:
+    assert normalise_licence(raw).key == expected_key
+
+
+def test_or_later_differs_from_plain() -> None:
+    assert normalise_licence("GPL-2.0+") != normalise_licence("GPL-2.0")
