@@ -1,0 +1,34 @@
+Creative Commons Attribution 4.0 International
+Creative Commons Attribution-NonCommercial-NoDerivatives 3.0 International
+CC BY 4.0
+CC BY 3.0 IGO
+https://creativecommons.org/licenses/by/3.0/igo/
+http://creativecommons.org/licenses/by-nc/2.0/uk
+GPL-2.0
+GPL-2.0+
+GPL-2.0-only
+GPL-2.0-or-later
+GPL-3.0+
+GPL-3.0-or-later
+LGPL-2.1+
+LGPL-2.1-only
+LGPL-2.1-or-later
+LGPL-3.0+
+AGPL-3.0+
+EPL-2.0
+0BSD
+Artistic-2.0
+EUPL-1.2
+BSL-1.0
+PostgreSQL
+false
+This article is licensed under Creative Commons Attribution-ShareAlike 4.0 International
+This article is licensed under Creative Commons Attribution 4.0 International
+Distributed under the Creative Commons Attribution-NonCommercial 3.0 licence
+Published under the open government licence v3.0 for reuse
+https://forge.gouv.qc.ca/licence/fr/liliq-v1-1
+https://www.dipp.nrw.de/d-fsl/index_html/lizenzen/de/d-fsl-1_0_de.txt
+https://ftp.gnu.org/gnu/aspell/dict/ru/aspell6-ru-0.99f7-1.tar.bz2
+Apache Software License
+MIT OR Apache-2.0
+totally-unknown-xyz-9999
