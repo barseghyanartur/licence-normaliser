@@ -108,7 +108,8 @@ class LicenceNormaliser:
         self._alias_lines: dict[str, tuple[str, int]] = {}
         self._url_plugin_alias_lines: dict[str, tuple[str, int]] = {}
         self._url_plugin_url_lines: dict[str, tuple[str, int]] = {}
-        self._prose_lines: list[tuple[re.Pattern[str], str, int]] = []
+        self._prose_lines: list[tuple[re.Pattern[str], str, int | None]] = []
+        self._prose_counts: list[int] = []
         self._alias_lines_loaded: bool = False
         self._family_overrides: dict[str, str] = {}
         self._name_overrides: dict[str, str] = {}
@@ -211,6 +212,7 @@ class LicenceNormaliser:
             for plugin_cls in prose:
                 patterns = plugin_cls().load_prose()
                 self._prose_patterns.extend(patterns)
+                self._prose_counts.append(len(patterns))
         except OSError as exc:
             raise DataSourceError(
                 f"Failed to load prose patterns from {plugin_cls.__name__}: {exc}"
@@ -264,10 +266,20 @@ class LicenceNormaliser:
                                 line_num,
                             )
 
-            for plugin_cls in self._prose_plugins:
+            # Trace finds a prose line by the pattern's index, so every plugin
+            # must contribute exactly as many entries as it has patterns. A
+            # plugin without line information gets ``None`` lines.
+            offset = 0
+            for plugin_cls, count in zip(
+                self._prose_plugins, self._prose_counts, strict=True
+            ):
                 if hasattr(plugin_cls, "load_prose_with_lines"):
                     lines_data = plugin_cls().load_prose_with_lines()
                     self._prose_lines.extend(lines_data)
+                else:
+                    own = self._prose_patterns[offset : offset + count]
+                    self._prose_lines.extend((p, v, None) for p, v in own)
+                offset += count
         except OSError as exc:
             raise DataSourceError(f"Failed to load trace line numbers: {exc}") from exc
         except Exception as exc:

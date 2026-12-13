@@ -982,7 +982,7 @@ No old test changed outcome.
 
 STATUS: OK
 
-## Step 05 — Keep the version in long-form prose   (commit pending)   STATUS: OK
+## Step 05 — Keep the version in long-form prose   (commit 359335d)   STATUS: OK
 
 Change (Option A, data ordering only): 30 versioned long-form patterns in
 `data/prose/prose_patterns.json`, inserted directly before the versionless
@@ -1301,6 +1301,240 @@ STATUS: FLAGGED
 **Tests** base {'passed': 847, 'failed': 7, 'total': 854} → current {'passed': 862, 'failed': 7, 'total': 869}
 
 Old tests: 847 passed, 7 not passing; new tests: 15/15 passed
+
+No old test changed outcome.
+
+STATUS: OK
+
+## Step 06 — Trace line numbers with custom prose plugins   (commit pending)   STATUS: OK
+
+Change (trace-only; the untraced hot path is untouched):
+
+- `LicenceNormaliser.__init__` records how many patterns each prose plugin
+  contributed (`_prose_counts`, one `append` per plugin).
+- `_load_alias_lines()` (lazy, first traced call only): a prose plugin
+  **without** `load_prose_with_lines` now contributes its own patterns
+  with line `None`, so later plugins keep their indices. Trace shows no
+  line for such a plugin instead of a wrong one. About 8 lines of code, so
+  the patch route was taken rather than the documentation fallback.
+- **Second, related defect fixed in the same place:**
+  `ProseParser.load_prose_with_lines()` found each pattern's line by the
+  first 30 characters of its JSON string, so patterns sharing a prefix all
+  reported the first sibling's line. This was **pre-existing** (41 of 148
+  patterns reported a wrong line at `c400d99`) and Step 05's versioned
+  patterns raised it to 69 of 178. It also **masked** the Step 6 bug: with
+  a 2-pattern custom plugin first, the ShareAlike 4.0 sentence was shifted
+  onto `cc-by-sa-2.5`, whose prefix lookup returned the 4.0 line anyway.
+  The lookup now matches the full serialized pattern, scanning forward in
+  file order (duplicate patterns get their own lines), with the old prefix
+  lookup kept as a fallback for unusual formatting. Result: 0 of 178 wrong,
+  178 distinct lines.
+
+New tests (`test_review_trace.py`), run before the fix: 4 FAILED
+(ShareAlike 3.0 with and without the custom plugin: prefix lookup;
+`cc by-nc 4.0` with the custom plugin: index shift; the custom plugin's own
+match reported line 2 instead of `None`), 4 passed (including the
+ShareAlike 4.0 case, masked as described). After: 8/8 pass. Expected lines
+are read from `prose_patterns.json`, not hard-coded.
+
+### Performance (vs baseline / vs previous)
+
+No flags. Two runs recorded. `trace_call_us` +2% vs Step 05 (lines are
+loaded once, before the timed loop). `construct_ms` read +9.3% vs Step 05
+in both runs; a back-to-back A/B of the Step 05 and Step 06 trees on the
+same machine gave 13.04 vs 13.44 ms, 12.87 vs 13.08 ms and 13.23 vs
+13.57 ms, i.e. most of the change is machine drift during the session
+(Step 05's own code now also measures ~13 ms, not 12.1). The remaining
+2–3% is within noise. `import_ms` run-1 +9% was noise (run-2: 23.45 ms).
+
+### Accuracy changes  (0 expected, 0 unexpected vs Step 05)
+
+### Old tests changed  (expected 0 / unexpected 0)
+
+### Notes / decisions needing the maintainer
+
+- A custom plugin that implements `load_prose_with_lines` is still
+  labelled `prose_patterns.json` as its source file by trace (pre-existing;
+  the file name is hard-coded in `_resolve_with_trace`). Not changed.
+- After the benchmark runs, `zip(..., strict=True)` was added in
+  `_load_alias_lines` for ruff B905 (both lists are built in the same
+  loop). Trace-only, lazily loaded; full suite re-run: 870 passed, the same
+  7 expected failures.
+
+### compare.py output: cumulative (vs baseline, first 60 expected rows)
+
+**`baseline` → `06-trace-prose-lines`** (cumulative, rules of steps [1, 2, 3, 4, 5, 6])
+
+**Performance** (median; ±30% flags)
+
+| metric | base | current | Δ% | status |
+| --- | ---: | ---: | ---: | --- |
+| import_ms | 23.377 | 24.512 | +4.9 | ok |
+| construct_ms | 12.478 | 13.230 | +6.0 | ok |
+| memory_construct_kib | 3583.898 | 3585.987 | +0.1 | ok |
+| cached_hit_us | 0.791 | 0.773 | -2.3 | ok |
+| alias_hit_us | 3.237 | 3.238 | +0.0 | ok |
+| registry_hit_us | 3.068 | 2.558 | -16.6 | ok |
+| url_hit_us | 4.487 | 4.520 | +0.7 | ok |
+| cc_jurisdiction_url_us | 4.938 | 4.953 | +0.3 | ok |
+| prose_hit_us | 46.933 | 52.751 | +12.4 | ok |
+| prose_miss_long_us | 2443.407 | 2835.734 | +16.1 | ok |
+| unknown_short_us | 16.332 | 17.864 | +9.4 | ok |
+| trace_call_us | 48.629 | 54.656 | +12.4 | ok |
+| batch_corpus_ms | 0.300 | 0.310 | +3.4 | ok |
+
+**Accuracy aggregates** (±30% flags)
+
+| aggregate | base | current | Δ% | status |
+| --- | ---: | ---: | ---: | --- |
+| inputs | 16299 | 16299 | +0.0 | ok |
+| family_unknown | 12129 | 12108 | -0.2 | ok |
+| strict_fail | 12129 | 1772 | -85.4 | FLAGGED |
+| distinct_keys | 3665 | 3653 | -0.3 | ok |
+
+**Accuracy changes** (10482 expected or new, 24 unexpected; by step: 1:13, 2:31, 3:10325, 3+4:11, 5:102)
+
+| status | input | before | after |
+| --- | --- | --- | --- |
+| UNEXPECTED | `HTTPS://GITHUB.COM/OPENJDK/JDK/BLOB/6162E2C5213C5DD7C1127FD9616B543EFA898962/LICENSE` | ["gpl-2.0-or-later", "gpl-2.0-or-later", "copyleft", null, null, true] | ["gpl-2.0-or-later", "gpl-2", "copyleft", null, null, true] |
+| UNEXPECTED | `HTTPS://WWW.GNU.ORG/LICENSES/AGPL.TXT` | ["agpl-3.0-or-later", "agpl-3.0-or-later", "copyleft", null, null, true] | ["agpl-3.0-or-later", "agpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `HTTPS://WWW.GNU.ORG/LICENSES/GPL-3.0-STANDALONE.HTML` | ["gpl-3.0-or-later", "gpl-3.0-or-later", "copyleft", null, null, true] | ["gpl-3.0-or-later", "gpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `HTTPS://WWW.GNU.ORG/LICENSES/LGPL+GPL-3.0.TXT` | ["lgpl-3.0-or-later", "lgpl-3.0-or-later", "copyleft", null, null, true] | ["lgpl-3.0-or-later", "lgpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `HTTPS://WWW.GNU.ORG/LICENSES/LGPL-3.0-STANDALONE.HTML` | ["lgpl-3.0-or-later", "lgpl-3.0-or-later", "copyleft", null, null, true] | ["lgpl-3.0-or-later", "lgpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `HTTPS://WWW.GNU.ORG/LICENSES/OLD-LICENSES/GPL-2.0-STANDALONE.HTML` | ["gpl-2.0-or-later", "gpl-2.0-or-later", "copyleft", null, null, true] | ["gpl-2.0-or-later", "gpl-2", "copyleft", null, null, true] |
+| UNEXPECTED | `HTTPS://WWW.GNU.ORG/LICENSES/OLD-LICENSES/LGPL-2.1-STANDALONE.HTML` | ["lgpl-2.1-or-later", "lgpl-2.1-or-later", "copyleft", null, null, true] | ["lgpl-2.1-or-later", "lgpl-2.1", "copyleft", null, null, true] |
+| UNEXPECTED | `HTTPS://WWW.GNU.ORG/LICENSES/OLD-LICENSES/LGPL-2.1.HTML` | ["lgpl-2.1-or-later", "lgpl-2.1-or-later", "copyleft", null, null, true] | ["lgpl-2.1-or-later", "lgpl-2.1", "copyleft", null, null, true] |
+| UNEXPECTED | `Https://Github.Com/Openjdk/Jdk/Blob/6162E2C5213C5Dd7C1127Fd9616B543Efa898962/License` | ["gpl-2.0-or-later", "gpl-2.0-or-later", "copyleft", null, null, true] | ["gpl-2.0-or-later", "gpl-2", "copyleft", null, null, true] |
+| UNEXPECTED | `Https://Www.Gnu.Org/Licenses/Agpl.Txt` | ["agpl-3.0-or-later", "agpl-3.0-or-later", "copyleft", null, null, true] | ["agpl-3.0-or-later", "agpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `Https://Www.Gnu.Org/Licenses/Gpl-3.0-Standalone.Html` | ["gpl-3.0-or-later", "gpl-3.0-or-later", "copyleft", null, null, true] | ["gpl-3.0-or-later", "gpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `Https://Www.Gnu.Org/Licenses/Lgpl+Gpl-3.0.Txt` | ["lgpl-3.0-or-later", "lgpl-3.0-or-later", "copyleft", null, null, true] | ["lgpl-3.0-or-later", "lgpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `Https://Www.Gnu.Org/Licenses/Lgpl-3.0-Standalone.Html` | ["lgpl-3.0-or-later", "lgpl-3.0-or-later", "copyleft", null, null, true] | ["lgpl-3.0-or-later", "lgpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `Https://Www.Gnu.Org/Licenses/Old-Licenses/Gpl-2.0-Standalone.Html` | ["gpl-2.0-or-later", "gpl-2.0-or-later", "copyleft", null, null, true] | ["gpl-2.0-or-later", "gpl-2", "copyleft", null, null, true] |
+| UNEXPECTED | `Https://Www.Gnu.Org/Licenses/Old-Licenses/Lgpl-2.1-Standalone.Html` | ["lgpl-2.1-or-later", "lgpl-2.1-or-later", "copyleft", null, null, true] | ["lgpl-2.1-or-later", "lgpl-2.1", "copyleft", null, null, true] |
+| UNEXPECTED | `Https://Www.Gnu.Org/Licenses/Old-Licenses/Lgpl-2.1.Html` | ["lgpl-2.1-or-later", "lgpl-2.1-or-later", "copyleft", null, null, true] | ["lgpl-2.1-or-later", "lgpl-2.1", "copyleft", null, null, true] |
+| UNEXPECTED | `https://github.com/openjdk/jdk/blob/6162e2c5213c5dd7c1127fd9616b543efa898962/LICENSE` | ["gpl-2.0-or-later", "gpl-2.0-or-later", "copyleft", null, null, true] | ["gpl-2.0-or-later", "gpl-2", "copyleft", null, null, true] |
+| UNEXPECTED | `https://www.gnu.org/licenses/agpl.txt` | ["agpl-3.0-or-later", "agpl-3.0-or-later", "copyleft", null, null, true] | ["agpl-3.0-or-later", "agpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `https://www.gnu.org/licenses/gpl-3.0-standalone.html` | ["gpl-3.0-or-later", "gpl-3.0-or-later", "copyleft", null, null, true] | ["gpl-3.0-or-later", "gpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `https://www.gnu.org/licenses/lgpl+gpl-3.0.txt` | ["lgpl-3.0-or-later", "lgpl-3.0-or-later", "copyleft", null, null, true] | ["lgpl-3.0-or-later", "lgpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `https://www.gnu.org/licenses/lgpl-3.0-standalone.html` | ["lgpl-3.0-or-later", "lgpl-3.0-or-later", "copyleft", null, null, true] | ["lgpl-3.0-or-later", "lgpl-3", "copyleft", null, null, true] |
+| UNEXPECTED | `https://www.gnu.org/licenses/old-licenses/gpl-2.0-standalone.html` | ["gpl-2.0-or-later", "gpl-2.0-or-later", "copyleft", null, null, true] | ["gpl-2.0-or-later", "gpl-2", "copyleft", null, null, true] |
+| UNEXPECTED | `https://www.gnu.org/licenses/old-licenses/lgpl-2.1-standalone.html` | ["lgpl-2.1-or-later", "lgpl-2.1-or-later", "copyleft", null, null, true] | ["lgpl-2.1-or-later", "lgpl-2.1", "copyleft", null, null, true] |
+| UNEXPECTED | `https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html` | ["lgpl-2.1-or-later", "lgpl-2.1-or-later", "copyleft", null, null, true] | ["lgpl-2.1-or-later", "lgpl-2.1", "copyleft", null, null, true] |
+| EXPECTED (step 3) | `0BSD` | ["0bsd", "0bsd", "unknown", null, null, false] | ["0bsd", "0bsd", "unknown", null, null, true] |
+| EXPECTED (step 3) | `0Bsd` | ["0bsd", "0bsd", "unknown", null, null, false] | ["0bsd", "0bsd", "unknown", null, null, true] |
+| EXPECTED (step 3) | `389-EXCEPTION` | ["389-exception", "389-exception", "unknown", null, null, false] | ["389-exception", "389-exception", "unknown", null, null, true] |
+| EXPECTED (step 3) | `389-Exception` | ["389-exception", "389-exception", "unknown", null, null, false] | ["389-exception", "389-exception", "unknown", null, null, true] |
+| EXPECTED (step 3) | `389-exception` | ["389-exception", "389-exception", "unknown", null, null, false] | ["389-exception", "389-exception", "unknown", null, null, true] |
+| EXPECTED (step 3) | `3COM-MICROCODE` | ["3com-microcode", "3com-microcode", "unknown", null, null, false] | ["3com-microcode", "3com-microcode", "unknown", null, null, true] |
+| EXPECTED (step 3) | `3Com-Microcode` | ["3com-microcode", "3com-microcode", "unknown", null, null, false] | ["3com-microcode", "3com-microcode", "unknown", null, null, true] |
+| EXPECTED (step 3) | `3D-SLICER-1.0` | ["3d-slicer-1.0", "3d-slicer-1.0", "unknown", null, null, false] | ["3d-slicer-1.0", "3d-slicer-1.0", "unknown", null, null, true] |
+| EXPECTED (step 3) | `3D-Slicer-1.0` | ["3d-slicer-1.0", "3d-slicer-1.0", "unknown", null, null, false] | ["3d-slicer-1.0", "3d-slicer-1.0", "unknown", null, null, true] |
+| EXPECTED (step 3) | `3DSLICER-1.0` | ["3dslicer-1.0", "3dslicer-1.0", "unknown", null, null, false] | ["3dslicer-1.0", "3dslicer-1.0", "unknown", null, null, true] |
+| EXPECTED (step 3) | `3Dslicer-1.0` | ["3dslicer-1.0", "3dslicer-1.0", "unknown", null, null, false] | ["3dslicer-1.0", "3dslicer-1.0", "unknown", null, null, true] |
+| EXPECTED (step 3) | `3com-microcode` | ["3com-microcode", "3com-microcode", "unknown", null, null, false] | ["3com-microcode", "3com-microcode", "unknown", null, null, true] |
+| EXPECTED (step 3) | `3dslicer-1.0` | ["3dslicer-1.0", "3dslicer-1.0", "unknown", null, null, false] | ["3dslicer-1.0", "3dslicer-1.0", "unknown", null, null, true] |
+| EXPECTED (step 3) | `4SUITE-1.1` | ["4suite-1.1", "4suite-1.1", "unknown", null, null, false] | ["4suite-1.1", "4suite-1.1", "unknown", null, null, true] |
+| EXPECTED (step 3) | `4Suite-1.1` | ["4suite-1.1", "4suite-1.1", "unknown", null, null, false] | ["4suite-1.1", "4suite-1.1", "unknown", null, null, true] |
+| EXPECTED (step 3) | `4suite-1.1` | ["4suite-1.1", "4suite-1.1", "unknown", null, null, false] | ["4suite-1.1", "4suite-1.1", "unknown", null, null, true] |
+| EXPECTED (step 3) | `996-ICU-1.0` | ["996-icu-1.0", "996-icu-1.0", "unknown", null, null, false] | ["996-icu-1.0", "996-icu-1.0", "unknown", null, null, true] |
+| EXPECTED (step 3) | `996-Icu-1.0` | ["996-icu-1.0", "996-icu-1.0", "unknown", null, null, false] | ["996-icu-1.0", "996-icu-1.0", "unknown", null, null, true] |
+| EXPECTED (step 3) | `996-icu-1.0` | ["996-icu-1.0", "996-icu-1.0", "unknown", null, null, false] | ["996-icu-1.0", "996-icu-1.0", "unknown", null, null, true] |
+| EXPECTED (step 3) | `A-STAR-LOGIC-MEMOIRE-TEMP` | ["a-star-logic-memoire-temp", "a-star-logic-memoire-temp", "unknown", null, null, false] | ["a-star-logic-memoire-temp", "a-star-logic-memoire-temp", "unknown", null, null, true] |
+| EXPECTED (step 3) | `A-Star-Logic-Memoire-Temp` | ["a-star-logic-memoire-temp", "a-star-logic-memoire-temp", "unknown", null, null, false] | ["a-star-logic-memoire-temp", "a-star-logic-memoire-temp", "unknown", null, null, true] |
+| EXPECTED (step 3) | `AAL` | ["aal", "aal", "unknown", null, null, false] | ["aal", "aal", "unknown", null, null, true] |
+| EXPECTED (step 3) | `AARDVARK-PY-2014` | ["aardvark-py-2014", "aardvark-py-2014", "unknown", null, null, false] | ["aardvark-py-2014", "aardvark-py-2014", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ABRMS` | ["abrms", "abrms", "unknown", null, null, false] | ["abrms", "abrms", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ABSTYLES` | ["abstyles", "abstyles", "unknown", null, null, false] | ["abstyles", "abstyles", "unknown", null, null, true] |
+| EXPECTED (step 3) | `AC3FILTER` | ["ac3filter", "ac3filter", "unknown", null, null, false] | ["ac3filter", "ac3filter", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ACCELLERA-SYSTEMC` | ["accellera-systemc", "accellera-systemc", "unknown", null, null, false] | ["accellera-systemc", "accellera-systemc", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ACDL-1.0` | ["acdl-1.0", "acdl-1.0", "unknown", null, null, false] | ["acdl-1.0", "acdl-1.0", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ACE-TAO` | ["ace-tao", "ace-tao", "unknown", null, null, false] | ["ace-tao", "ace-tao", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ACKI-NACKI-NODE-2024-10-04` | ["acki-nacki-node-2024-10-04", "acki-nacki-node-2024-10-04", "unknown", null, null, false] | ["acki-nacki-node-2024-10-04", "acki-nacki-node-2024-10-04", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ACM-SLA` | ["acm-sla", "acm-sla", "unknown", null, null, false] | ["acm-sla", "acm-sla", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ACRONAME-BDK` | ["acroname-bdk", "acroname-bdk", "unknown", null, null, false] | ["acroname-bdk", "acroname-bdk", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ACTER-PSL-1.0` | ["acter-psl-1.0", "acter-psl-1.0", "unknown", null, null, false] | ["acter-psl-1.0", "acter-psl-1.0", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ACTIVEPIECES-ENTERPRISE-2023` | ["activepieces-enterprise-2023", "activepieces-enterprise-2023", "unknown", null, null, false] | ["activepieces-enterprise-2023", "activepieces-enterprise-2023", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ACTIVESTATE-COMMUNITY` | ["activestate-community", "activestate-community", "unknown", null, null, false] | ["activestate-community", "activestate-community", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ACTIVESTATE-COMMUNITY-2012` | ["activestate-community-2012", "activestate-community-2012", "unknown", null, null, false] | ["activestate-community-2012", "activestate-community-2012", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ACTIVESTATE-KOMODO-EDIT` | ["activestate-komodo-edit", "activestate-komodo-edit", "unknown", null, null, false] | ["activestate-komodo-edit", "activestate-komodo-edit", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ACTIVISION-EULA` | ["activision-eula", "activision-eula", "unknown", null, null, false] | ["activision-eula", "activision-eula", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ACTUATE-BIRT-IHUB-FTYPE-SLA` | ["actuate-birt-ihub-ftype-sla", "actuate-birt-ihub-ftype-sla", "unknown", null, null, false] | ["actuate-birt-ihub-ftype-sla", "actuate-birt-ihub-ftype-sla", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ADA-LINKING-EXCEPTION` | ["ada-linking-exception", "ada-linking-exception", "unknown", null, null, false] | ["ada-linking-exception", "ada-linking-exception", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ADACORE-DOC` | ["adacore-doc", "adacore-doc", "unknown", null, null, false] | ["adacore-doc", "adacore-doc", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ADAPT-1.0` | ["adapt-1.0", "adapt-1.0", "unknown", null, null, false] | ["adapt-1.0", "adapt-1.0", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ADAPTEC-DOWNLOADABLE` | ["adaptec-downloadable", "adaptec-downloadable", "unknown", null, null, false] | ["adaptec-downloadable", "adaptec-downloadable", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ADAPTEC-EULA` | ["adaptec-eula", "adaptec-eula", "unknown", null, null, false] | ["adaptec-eula", "adaptec-eula", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ADCOLONY-TOS-2022` | ["adcolony-tos-2022", "adcolony-tos-2022", "unknown", null, null, false] | ["adcolony-tos-2022", "adcolony-tos-2022", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ADDTHIS-MOBILE-SDK-1.0` | ["addthis-mobile-sdk-1.0", "addthis-mobile-sdk-1.0", "unknown", null, null, false] | ["addthis-mobile-sdk-1.0", "addthis-mobile-sdk-1.0", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ADI-BSD` | ["adi-bsd", "adi-bsd", "unknown", null, null, false] | ["adi-bsd", "adi-bsd", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ADI-BSD-2011` | ["adi-bsd-2011", "adi-bsd-2011", "unknown", null, null, false] | ["adi-bsd-2011", "adi-bsd-2011", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ADI-BSD-2017` | ["adi-bsd-2017", "adi-bsd-2017", "unknown", null, null, false] | ["adi-bsd-2017", "adi-bsd-2017", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ADOBE-2006` | ["adobe-2006", "adobe-2006", "unknown", null, null, false] | ["adobe-2006", "adobe-2006", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ADOBE-ACROBAT-READER-EULA` | ["adobe-acrobat-reader-eula", "adobe-acrobat-reader-eula", "unknown", null, null, false] | ["adobe-acrobat-reader-eula", "adobe-acrobat-reader-eula", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ADOBE-AIR-SDK` | ["adobe-air-sdk", "adobe-air-sdk", "unknown", null, null, false] | ["adobe-air-sdk", "adobe-air-sdk", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ADOBE-AIR-SDK-2014` | ["adobe-air-sdk-2014", "adobe-air-sdk-2014", "unknown", null, null, false] | ["adobe-air-sdk-2014", "adobe-air-sdk-2014", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ADOBE-COLOR-PROFILE-BUNDLING` | ["adobe-color-profile-bundling", "adobe-color-profile-bundling", "unknown", null, null, false] | ["adobe-color-profile-bundling", "adobe-color-profile-bundling", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ADOBE-COLOR-PROFILE-LICENSE` | ["adobe-color-profile-license", "adobe-color-profile-license", "unknown", null, null, false] | ["adobe-color-profile-license", "adobe-color-profile-license", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ADOBE-DISPLAY-POSTSCRIPT` | ["adobe-display-postscript", "adobe-display-postscript", "unknown", null, null, false] | ["adobe-display-postscript", "adobe-display-postscript", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ADOBE-DNG-SDK` | ["adobe-dng-sdk", "adobe-dng-sdk", "unknown", null, null, false] | ["adobe-dng-sdk", "adobe-dng-sdk", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ADOBE-DNG-SPEC-PATENT` | ["adobe-dng-spec-patent", "adobe-dng-spec-patent", "unknown", null, null, false] | ["adobe-dng-spec-patent", "adobe-dng-spec-patent", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ADOBE-EULA` | ["adobe-eula", "adobe-eula", "unknown", null, null, false] | ["adobe-eula", "adobe-eula", "unknown", null, null, true] |
+| EXPECTED (step 3) | `ADOBE-FLASH-PLAYER-EULA-21.0` | ["adobe-flash-player-eula-21.0", "adobe-flash-player-eula-21.0", "unknown", null, null, false] | ["adobe-flash-player-eula-21.0", "adobe-flash-player-eula-21.0", "unknown", null, null, true] |
+
+… 10422 more expected changes (`--full`)
+
+**Tests** base {'passed': 794, 'total': 794} → current {'passed': 870, 'failed': 7, 'total': 877}
+
+Old tests: 787 passed, 7 not passing; new tests: 83/83 passed
+
+| status | test | before | after |
+| --- | --- | --- | --- |
+| EXPECTED (step 2) | `src.licence_normaliser.tests.test_aliases.TestNonCCAliases::test_non_cc_aliases[agpl-3.0+-agpl-3.0-copyleft]` | passed | failed |
+| EXPECTED (step 2) | `src.licence_normaliser.tests.test_aliases.TestNonCCAliases::test_non_cc_aliases[gpl-2.0+-gpl-2.0-copyleft]` | passed | failed |
+| EXPECTED (step 2) | `src.licence_normaliser.tests.test_aliases.TestNonCCAliases::test_non_cc_aliases[gpl-3.0+-gpl-3.0-copyleft]` | passed | failed |
+| EXPECTED (step 2) | `src.licence_normaliser.tests.test_aliases.TestNonCCAliases::test_non_cc_aliases[lgpl-2.1+-lgpl-2.1-copyleft]` | passed | failed |
+| EXPECTED (step 2) | `src.licence_normaliser.tests.test_aliases.TestNonCCAliases::test_non_cc_aliases[lgpl-3.0+-lgpl-3.0-copyleft]` | passed | failed |
+| EXPECTED (step 2) | `src.licence_normaliser.tests.test_integration::test_licence_matrix[gpl-3.0+-gpl-3.0-gpl-3-copyleft-None-None-False]` | passed | failed |
+| EXPECTED (step 2) | `src.licence_normaliser.tests.test_integration::test_licence_matrix[gpl-3.0+-gpl-3.0-gpl-3-copyleft-None-None-True]` | passed | failed |
+
+STATUS: FLAGGED
+
+### compare.py output: incremental (vs Step 05)
+
+**`05-versioned-prose` → `06-trace-prose-lines`** (incremental, rules of steps [6])
+
+**Performance** (median; ±30% flags)
+
+| metric | base | current | Δ% | status |
+| --- | ---: | ---: | ---: | --- |
+| import_ms | 23.540 | 24.512 | +4.1 | ok |
+| construct_ms | 12.103 | 13.230 | +9.3 | ok |
+| memory_construct_kib | 3585.910 | 3585.987 | +0.0 | ok |
+| cached_hit_us | 0.749 | 0.773 | +3.2 | ok |
+| alias_hit_us | 3.144 | 3.238 | +3.0 | ok |
+| registry_hit_us | 2.511 | 2.558 | +1.8 | ok |
+| url_hit_us | 4.338 | 4.520 | +4.2 | ok |
+| cc_jurisdiction_url_us | 4.892 | 4.953 | +1.2 | ok |
+| prose_hit_us | 51.094 | 52.751 | +3.2 | ok |
+| prose_miss_long_us | 2737.007 | 2835.734 | +3.6 | ok |
+| unknown_short_us | 17.281 | 17.864 | +3.4 | ok |
+| trace_call_us | 53.210 | 54.656 | +2.7 | ok |
+| batch_corpus_ms | 0.298 | 0.310 | +4.1 | ok |
+
+**Accuracy aggregates** (±30% flags)
+
+| aggregate | base | current | Δ% | status |
+| --- | ---: | ---: | ---: | --- |
+| inputs | 16299 | 16299 | +0.0 | ok |
+| family_unknown | 12108 | 12108 | +0.0 | ok |
+| strict_fail | 1772 | 1772 | +0.0 | ok |
+| distinct_keys | 3653 | 3653 | +0.0 | ok |
+
+**Accuracy changes** (0 expected or new, 0 unexpected; by step: none)
+
+**Tests** base {'passed': 862, 'failed': 7, 'total': 869} → current {'passed': 870, 'failed': 7, 'total': 877}
+
+Old tests: 862 passed, 7 not passing; new tests: 8/8 passed
 
 No old test changed outcome.
 
