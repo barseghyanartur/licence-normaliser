@@ -32,6 +32,12 @@ __all__ = ("LicenceNormaliser",)
 _WHITESPACE_RE = re.compile(r"\s+")
 _MAX_INPUT = 4096
 
+# The one family instance used by ``_make_unknown`` (the fallback factory).
+# Strict mode tests identity against it, so it rejects only input that fell
+# through every stage. A resolved registry key with no family mapping also
+# has family key "unknown", but a different (equal) instance, and passes.
+_UNKNOWN_FAMILY = LicenceFamily(key="unknown")
+
 
 class LicenceNormaliser:
     """Configurable licence normalisation with plugin-based data sources.
@@ -102,7 +108,8 @@ class LicenceNormaliser:
         self._alias_lines: dict[str, tuple[str, int]] = {}
         self._url_plugin_alias_lines: dict[str, tuple[str, int]] = {}
         self._url_plugin_url_lines: dict[str, tuple[str, int]] = {}
-        self._prose_lines: list[tuple[re.Pattern[str], str, int]] = []
+        self._prose_lines: list[tuple[re.Pattern[str], str, int | None]] = []
+        self._prose_counts: list[int] = []
         self._alias_lines_loaded: bool = False
         self._family_overrides: dict[str, str] = {}
         self._name_overrides: dict[str, str] = {}
@@ -205,6 +212,7 @@ class LicenceNormaliser:
             for plugin_cls in prose:
                 patterns = plugin_cls().load_prose()
                 self._prose_patterns.extend(patterns)
+                self._prose_counts.append(len(patterns))
         except OSError as exc:
             raise DataSourceError(
                 f"Failed to load prose patterns from {plugin_cls.__name__}: {exc}"
@@ -258,10 +266,20 @@ class LicenceNormaliser:
                                 line_num,
                             )
 
-            for plugin_cls in self._prose_plugins:
+            # Trace finds a prose line by the pattern's index, so every plugin
+            # must contribute exactly as many entries as it has patterns. A
+            # plugin without line information gets ``None`` lines.
+            offset = 0
+            for plugin_cls, count in zip(
+                self._prose_plugins, self._prose_counts, strict=True
+            ):
                 if hasattr(plugin_cls, "load_prose_with_lines"):
                     lines_data = plugin_cls().load_prose_with_lines()
                     self._prose_lines.extend(lines_data)
+                else:
+                    own = self._prose_patterns[offset : offset + count]
+                    self._prose_lines.extend((p, v, None) for p, v in own)
+                offset += count
         except OSError as exc:
             raise DataSourceError(f"Failed to load trace line numbers: {exc}") from exc
         except Exception as exc:
@@ -575,7 +593,17 @@ class LicenceNormaliser:
         jurisdiction: Optional[str],
         scope: Optional[str],
     ) -> LicenceVersion:
-        """Create a new LicenceVersion with jurisdiction/scope override."""
+        """Create a new LicenceVersion with jurisdiction/scope override.
+
+        Only Creative Commons licences have jurisdiction ports and scopes.
+        A two-letter segment in any other URL (e.g. ``.../licence/fr/...``)
+        is not a CC port, so non-CC versions are returned unchanged. The
+        test is on the key prefix, not the family, so it does not depend on
+        which family plugins are configured; it matches
+        ``_extract_jurisdiction_and_scope``, which only parses ``cc-`` keys.
+        """
+        if not v.key.startswith("cc-"):
+            return v
         key = v.key
         if jurisdiction and jurisdiction not in v.key:
             key = f"{key}-{jurisdiction}"
@@ -633,7 +661,7 @@ class LicenceNormaliser:
             else:
                 v = self._resolve_impl(cleaned)
 
-        if strict and v.family.key == "unknown":
+        if strict and v.family is _UNKNOWN_FAMILY:
             raise LicenceNotFoundError(raw, v.key) from None
         return v
 
@@ -647,7 +675,7 @@ class LicenceNormaliser:
         results: list[LicenceVersion] = []
         for raw in raws:
             v = self.normalise_licence(raw, strict=False, trace=trace)
-            if strict and v.family.key == "unknown":
+            if strict and v.family is _UNKNOWN_FAMILY:
                 raise LicenceNotFoundError(raw, v.key) from None
             results.append(v)
         return results
@@ -702,8 +730,7 @@ class LicenceNormaliser:
 
     def _make_unknown(self, key: str) -> LicenceVersion:
         """Factory: build an unknown LicenceVersion for unresolved input."""
-        family = LicenceFamily(key="unknown")
-        name = LicenceName(key=key, family=family)
+        name = LicenceName(key=key, family=_UNKNOWN_FAMILY)
         return LicenceVersion(key=key, url=None, licence=name)
 
     def _infer_family(self, key: str) -> str:

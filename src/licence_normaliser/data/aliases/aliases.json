@@ -77,13 +77,17 @@
       "agpl 3",
       "agpl",
       "agpl v3",
-      "agpl-3.0+",
       "agpl 3.0"
     ],
     "urls": [
       "https://www.gnu.org/licenses/agpl-3.0.html",
       "https://www.gnu.org/licenses/agpl-3.0"
     ]
+  },
+  "agpl-3.0+": {
+    "version_key": "agpl-3.0-or-later",
+    "name_key": "agpl-3",
+    "family_key": "copyleft"
   },
   "aip-rights": {
     "version_key": "aip-rights",
@@ -329,8 +333,6 @@
       "cc by 4.0-igo",
       "cc-by 4.0-igo",
       "creative commons attribution 4.0 igo",
-      "creative commons attribution 4.0 international",
-      "creative commons attribution 4.0 international license",
       "creative commons by 4.0 igo",
       "cc by-4.0 igo",
       "cc-by-4.0 igo"
@@ -662,8 +664,6 @@
       "cc-by nc-nd-3.0-igo",
       "cc-by-nc-nd 3.0 igo",
       "creative commons attribution-noncommercial-noderivatives 3.0 igo",
-      "creative commons attribution-noncommercial-noderivatives 3.0 international",
-      "creative commons attribution-noncommercial-noderivatives 3.0 international license",
       "creative commons by-nc-nd 3.0 igo",
       "cc by nc nd 3.0 igo",
       "cc by nc nd-3.0 igo",
@@ -1333,13 +1333,17 @@
       "gpl 2",
       "gnu gpl v2",
       "gpl v2",
-      "gpl-2.0+",
       "gpl 2.0"
     ],
     "urls": [
       "https://www.gnu.org/licenses/gpl-2.0.html",
       "https://www.gnu.org/licenses/gpl-2.0"
     ]
+  },
+  "gpl-2.0+": {
+    "version_key": "gpl-2.0-or-later",
+    "name_key": "gpl-2",
+    "family_key": "copyleft"
   },
   "gpl-3": {
     "version_key": "gpl-3.0",
@@ -1353,14 +1357,18 @@
       "gnu gpl v3",
       "gpl",
       "gpl v3",
-      "gpl-3.0+",
       "gpl 3.0"
     ],
     "urls": [
       "https://www.gnu.org/licenses/gpl-3.0.html",
       "https://www.gnu.org/licenses/gpl-3.0"
     ],
-    "justification": "gnu gpl, gnu gpl v3, gpl, gpl v3, gpl-3, and gpl-3.0+ are all standard aliases for GPL-3.0."
+    "justification": "gnu gpl, gnu gpl v3, gpl, gpl v3 and gpl-3 are all standard aliases for GPL-3.0. gpl-3.0+ means 'or later' and has its own entry."
+  },
+  "gpl-3.0+": {
+    "version_key": "gpl-3.0-or-later",
+    "name_key": "gpl-3",
+    "family_key": "copyleft"
   },
   "implied oa": {
     "version_key": "implied-oa",
@@ -1448,21 +1456,17 @@
       "lgpl-v2",
       "lgpl 2",
       "lgpl-2.1-only",
-      "lgpl-2.1-or-later",
-      "lgpl 2.1"
-    ]
-  },
-  "lgpl-2.1+": {
-    "version_key": "lgpl-2.1",
-    "name_key": "lgpl-2.1",
-    "family_key": "copyleft",
-    "aliases": [
       "lgpl 2.1"
     ],
     "urls": [
       "https://www.gnu.org/licenses/lgpl-2.1.html",
       "https://www.gnu.org/licenses/lgpl-2.1"
     ]
+  },
+  "lgpl-2.1+": {
+    "version_key": "lgpl-2.1-or-later",
+    "name_key": "lgpl-2.1",
+    "family_key": "copyleft"
   },
   "lgpl-3": {
     "version_key": "lgpl-3.0",
@@ -1472,19 +1476,16 @@
       "lgpl-v3",
       "lgpl 3",
       "lgpl 3.0"
-    ]
-  },
-  "lgpl-3.0+": {
-    "version_key": "lgpl-3.0",
-    "name_key": "lgpl-3",
-    "family_key": "copyleft",
-    "aliases": [
-      "lgpl 3.0"
     ],
     "urls": [
       "https://www.gnu.org/licenses/lgpl-3.0.html",
       "https://www.gnu.org/licenses/lgpl-3.0"
     ]
+  },
+  "lgpl-3.0+": {
+    "version_key": "lgpl-3.0-or-later",
+    "name_key": "lgpl-3",
+    "family_key": "copyleft"
   },
   "mit license": {
     "version_key": "mit",

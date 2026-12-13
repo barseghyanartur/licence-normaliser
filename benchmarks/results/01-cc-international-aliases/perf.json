@@ -1,0 +1,119 @@
+{
+ "import_ms": {
+  "median": 23.39770800608676,
+  "min": 23.05383399652783,
+  "max": 24.253374998806976,
+  "run_medians": [
+   23.39770800608676
+  ],
+  "cross_run_spread_pct": 0.0
+ },
+ "construct_ms": {
+  "median": 12.232600000425009,
+  "min": 12.13263960016775,
+  "max": 12.482122950314078,
+  "run_medians": [
+   12.232600000425009
+  ],
+  "cross_run_spread_pct": 0.0
+ },
+ "memory_construct_kib": {
+  "median": 3584.1171875,
+  "min": 3576.1513671875,
+  "max": 3584.1748046875,
+  "run_medians": [
+   3584.1171875
+  ],
+  "cross_run_spread_pct": 0.0
+ },
+ "cached_hit_us": {
+  "median": 0.7669749998603947,
+  "min": 0.76054999983171,
+  "max": 0.7758625000133179,
+  "run_medians": [
+   0.7669749998603947
+  ],
+  "cross_run_spread_pct": 0.0
+ },
+ "alias_hit_us": {
+  "median": 3.102683398174122,
+  "min": 3.0858332000207156,
+  "max": 3.1254417990567163,
+  "run_medians": [
+   3.102683398174122
+  ],
+  "cross_run_spread_pct": 0.0
+ },
+ "registry_hit_us": {
+  "median": 2.9674749996047467,
+  "min": 2.945999999064952,
+  "max": 2.998199997819029,
+  "run_medians": [
+   2.9674749996047467
+  ],
+  "cross_run_spread_pct": 0.0
+ },
+ "url_hit_us": {
+  "median": 4.341020998253953,
+  "min": 4.281458503101021,
+  "max": 4.55756249721162,
+  "run_medians": [
+   4.341020998253953
+  ],
+  "cross_run_spread_pct": 0.0
+ },
+ "cc_jurisdiction_url_us": {
+  "median": 4.768770493683405,
+  "min": 4.6656249978696,
+  "max": 4.8515625021536835,
+  "run_medians": [
+   4.768770493683405
+  ],
+  "cross_run_spread_pct": 0.0
+ },
+ "prose_hit_us": {
+  "median": 46.1622289949446,
+  "min": 45.80781250115251,
+  "max": 46.34081249969313,
+  "run_medians": [
+   46.1622289949446
+  ],
+  "cross_run_spread_pct": 0.0
+ },
+ "prose_miss_long_us": {
+  "median": 2381.872914993437,
+  "min": 2362.8489549446385,
+  "max": 2409.6695800108137,
+  "run_medians": [
+   2381.872914993437
+  ],
+  "cross_run_spread_pct": 0.0
+ },
+ "unknown_short_us": {
+  "median": 16.29570850491291,
+  "min": 16.064416500739753,
+  "max": 16.44504199794028,
+  "run_medians": [
+   16.29570850491291
+  ],
+  "cross_run_spread_pct": 0.0
+ },
+ "trace_call_us": {
+  "median": 47.41400000057183,
+  "min": 46.88549999264069,
+  "max": 48.04875000263564,
+  "run_medians": [
+   47.41400000057183
+  ],
+  "cross_run_spread_pct": 0.0
+ },
+ "batch_corpus_ms": {
+  "median": 0.2942274999804795,
+  "min": 0.29274415981490165,
+  "max": 0.29913417994976044,
+  "run_medians": [
+   0.2942274999804795
+  ],
+  "cross_run_spread_pct": 0.0
+ }
+}
