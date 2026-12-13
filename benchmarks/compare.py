@@ -110,7 +110,9 @@ _S4_URLS = {
 
 
 def _step4(inp: str, b: Row, a: Row) -> bool:
-    target = _S4_URLS.get(inp.lower())
+    # Casing, http/https and trailing-slash variants of the three URLs.
+    url = inp.lower().rstrip("/").replace("http://", "https://", 1)
+    target = _S4_URLS.get(url)
     return (
         target is not None
         and a[0] == target

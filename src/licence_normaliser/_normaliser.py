@@ -581,7 +581,17 @@ class LicenceNormaliser:
         jurisdiction: Optional[str],
         scope: Optional[str],
     ) -> LicenceVersion:
-        """Create a new LicenceVersion with jurisdiction/scope override."""
+        """Create a new LicenceVersion with jurisdiction/scope override.
+
+        Only Creative Commons licences have jurisdiction ports and scopes.
+        A two-letter segment in any other URL (e.g. ``.../licence/fr/...``)
+        is not a CC port, so non-CC versions are returned unchanged. The
+        test is on the key prefix, not the family, so it does not depend on
+        which family plugins are configured; it matches
+        ``_extract_jurisdiction_and_scope``, which only parses ``cc-`` keys.
+        """
+        if not v.key.startswith("cc-"):
+            return v
         key = v.key
         if jurisdiction and jurisdiction not in v.key:
             key = f"{key}-{jurisdiction}"
